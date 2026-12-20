@@ -5,6 +5,8 @@ import java.util.Map;
 import javax.persistence.EntityManager;
 import javax.persistence.EntityManagerFactory;
 import javax.persistence.Persistence;
+import tn.essths.rh.notificationservice.NotificationConsumer;
+import tn.essths.rh.notificationservice.OnboardingEvent;
 import tn.essths.rh.onboardingorchestrator.model.OnboardingSaga;
 import tn.essths.rh.onboardingorchestrator.model.SagaStatus;
 
@@ -12,6 +14,7 @@ public class OnboardingSagaService {
 
     private final EntityManagerFactory emf;
     private final SoapProvisioningClient soapClient;
+    private final NotificationConsumer notificationConsumer;
 
     public OnboardingSagaService(String wsdlUrl) throws Exception {
         Map<String, Object> overrides = new HashMap<String, Object>();
@@ -29,6 +32,7 @@ public class OnboardingSagaService {
         }
         this.emf = Persistence.createEntityManagerFactory("onboardingPU", overrides);
         this.soapClient = new SoapProvisioningClient(wsdlUrl);
+        this.notificationConsumer = new NotificationConsumer();
     }
 
     public OnboardingSaga executeOnboarding(String candidatureId, String emailPro, String role, String typeMateriel) {
@@ -53,11 +57,23 @@ public class OnboardingSagaService {
             saga.setMaterielId(materielId);
 
             updateStatus(em, saga, SagaStatus.COMPLETED, null);
+            notificationConsumer.onEvent(new OnboardingEvent(
+                "OnboardingConfirme",
+                candidatureId,
+                emailPro,
+                "accesId=" + accesId + ", matId=" + materielId
+            ));
         } catch (Exception ex) {
             saga.setLastError(ex.getMessage());
             if (saga.getAccesId() != null) {
                 soapClient.revoquerAcces(saga.getAccesId(), "Compensation: " + ex.getMessage());
                 updateStatus(em, saga, SagaStatus.COMPENSATED, ex.getMessage());
+                notificationConsumer.onEvent(new OnboardingEvent(
+                    "OnboardingAnnule",
+                    candidatureId,
+                    emailPro,
+                    "Compensated after " + ex.getMessage()
+                ));
             } else {
                 updateStatus(em, saga, SagaStatus.FAILED, ex.getMessage());
             }
