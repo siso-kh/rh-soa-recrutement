@@ -1,0 +1,122 @@
+{
+  "info": {
+    "name": "RH - Acces Materiel SOAP",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "soapUrl", "value": "http://127.0.0.1:8081/ws/acces-materiel" },
+    { "key": "accesId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. creerAcces (Happy Path)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+          { "key": "SOAPAction", "value": "\"\"" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://rh.essths.tn/soap/acces-materiel\"><soapenv:Header/><soapenv:Body><tns:creerAcces><candidatureId>CAND-PM-1</candidatureId><emailPro>amina@rh.tn</emailPro><role>DEV</role></tns:creerAcces></soapenv:Body></soapenv:Envelope>"
+        },
+        "url": "{{soapUrl}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "const xml = pm.response.text();",
+              "const match = xml.match(/<return>(.*?)<\\/return>/);",
+              "pm.test('Returns ACC- id', () => pm.expect(match && match[1].startsWith('ACC-')).to.be.true);",
+              "if (match) pm.collectionVariables.set('accesId', match[1].trim());"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. attribuerMateriel (PC-PORTABLE)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+          { "key": "SOAPAction", "value": "\"\"" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://rh.essths.tn/soap/acces-materiel\"><soapenv:Header/><soapenv:Body><tns:attribuerMateriel><candidatureId>CAND-PM-1</candidatureId><typeMateriel>PC-PORTABLE</typeMateriel></tns:attribuerMateriel></soapenv:Body></soapenv:Envelope>"
+        },
+        "url": "{{soapUrl}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Returns MAT- id', () => pm.expect(pm.response.text()).to.include('MAT-'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. attribuerMateriel (RUPTURE Fault)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+          { "key": "SOAPAction", "value": "\"\"" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://rh.essths.tn/soap/acces-materiel\"><soapenv:Header/><soapenv:Body><tns:attribuerMateriel><candidatureId>CAND-PM-2</candidatureId><typeMateriel>RUPTURE</typeMateriel></tns:attribuerMateriel></soapenv:Body></soapenv:Envelope>"
+        },
+        "url": "{{soapUrl}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('SOAP Fault HTTP 500', () => pm.response.to.have.status(500));",
+              "pm.test('Fault envelope returned', () => pm.expect(pm.response.text()).to.include('Fault'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. revoquerAcces (Compensation)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "text/xml; charset=utf-8" },
+          { "key": "SOAPAction", "value": "\"\"" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:tns=\"http://rh.essths.tn/soap/acces-materiel\"><soapenv:Header/><soapenv:Body><tns:revoquerAcces><accesId>{{accesId}}</accesId><motif>Postman rollback test</motif></tns:revoquerAcces></soapenv:Body></soapenv:Envelope>"
+        },
+        "url": "{{soapUrl}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
