@@ -1,0 +1,2206 @@
+{
+  "info": {
+    "_postman_id": "29e36cad-3652-5230-99fc-fb08c50c2ea6",
+    "name": "RH SOA - Recrutement et integration",
+    "description": "Services de Person A : candidature-service (8081) et entretien-service (8082).\nLancer les deux services, puis le Collection Runner dans l'ordre. Les requetes 500 demandent DEBUG_ENDPOINTS=true.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Sante des services",
+      "item": [
+        {
+          "name": "candidature-service /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{candidatureUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "entretien-service /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{entretienUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "candidature-service (REST)",
+      "item": [
+        {
+          "name": "Offres d'emploi",
+          "item": [
+            {
+              "name": "Creer une offre -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Developpeur Java Backend\",\n  \"description\": \"Services REST et SOAP\",\n  \"departement\": \"IT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('offreId', pm.response.json().id);",
+                      "pm.test('statut OUVERTE par defaut', () => pm.expect(pm.response.json().statut).to.eql('OUVERTE'));",
+                      "pm.test('en-tete Location', () => pm.expect(pm.response.headers.get('Location')).to.include('/offres/'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer une offre fermee -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Analyste Data\",\n  \"departement\": \"IT\",\n  \"statut\": \"FERMEE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('offreFermeeId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Lister les offres ouvertes -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres?statut=OUVERTE"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('liste contenant l offre creee', () => pm.expect(pm.response.json().map(o => o.id)).to.include(Number(pm.collectionVariables.get('offreId'))));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Consulter une offre -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres/{{offreId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Modifier une offre -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres/{{offreId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Developpeur Java Backend Senior\",\n  \"description\": \"Services REST et SOAP\",\n  \"departement\": \"IT\",\n  \"statut\": \"OUVERTE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('titre modifie', () => pm.expect(pm.response.json().titre).to.include('Senior'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Offre introuvable -> 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres/999999"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = OFFRE_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('OFFRE_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Offre invalide (titre vide) -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"  \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = VALIDATION_ECHOUEE', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ECHOUEE'));",
+                      "pm.test('details presents', () => pm.expect(pm.response.json().details).to.have.length.above(0));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "JSON malforme -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{pas du json",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = JSON_INVALIDE', () => pm.expect(pm.response.json().code).to.eql('JSON_INVALIDE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Identifiant non numerique -> 400",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres/abc"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = IDENTIFIANT_INVALIDE', () => pm.expect(pm.response.json().code).to.eql('IDENTIFIANT_INVALIDE'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Candidatures",
+          "item": [
+            {
+              "name": "Postuler -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{offreId}},\n  \"nom\": \"Ben Salah\",\n  \"prenom\": \"Ahmed\",\n  \"email\": \"{{emailCandidat}}\",\n  \"telephone\": \"+216 20 111 222\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('emailCandidat', 'candidat.' + Date.now() + '@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('candidatureId', pm.response.json().id);",
+                      "pm.test('statut EN_ATTENTE', () => pm.expect(pm.response.json().statut).to.eql('EN_ATTENTE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Consulter une candidature -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Lister par offre -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures?offreId={{offreId}}&statut=EN_ATTENTE"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('au moins une', () => pm.expect(pm.response.json()).to.have.length.above(0));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Modifier ses coordonnees -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"Ben Salah\",\n  \"prenom\": \"Ahmed\",\n  \"email\": \"{{emailCandidat}}\",\n  \"telephone\": \"+216 99 000 111\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('telephone modifie', () => pm.expect(pm.response.json().telephone).to.eql('+216 99 000 111'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Doublon (meme e-mail, meme offre) -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{offreId}},\n  \"nom\": \"Ben Salah\",\n  \"prenom\": \"Ahmed\",\n  \"email\": \"{{emailCandidat}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = CANDIDATURE_EXISTANTE', () => pm.expect(pm.response.json().code).to.eql('CANDIDATURE_EXISTANTE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Offre introuvable -> 404",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": 999999,\n  \"nom\": \"A\",\n  \"prenom\": \"B\",\n  \"email\": \"a@b.tn\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = OFFRE_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('OFFRE_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Offre fermee -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{offreFermeeId}},\n  \"nom\": \"A\",\n  \"prenom\": \"B\",\n  \"email\": \"a@b.tn\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = OFFRE_FERMEE', () => pm.expect(pm.response.json().code).to.eql('OFFRE_FERMEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Candidature invalide -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{offreId}},\n  \"nom\": \"\",\n  \"email\": \"pas-un-mail\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = VALIDATION_ECHOUEE', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ECHOUEE'));",
+                      "pm.test('3 erreurs de champ', () => pm.expect(pm.response.json().details).to.have.length(3));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Candidature introuvable -> 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/999999"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = CANDIDATURE_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('CANDIDATURE_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Saut de statut interdit -> 409",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"CONFIRMEE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = TRANSITION_INVALIDE', () => pm.expect(pm.response.json().code).to.eql('TRANSITION_INVALIDE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Statut inconnu -> 400",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"BIZARRE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = JSON_INVALIDE', () => pm.expect(pm.response.json().code).to.eql('JSON_INVALIDE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "EN_ATTENTE -> ENTRETIEN_PLANIFIE -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"ENTRETIEN_PLANIFIE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('statut', () => pm.expect(pm.response.json().statut).to.eql('ENTRETIEN_PLANIFIE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Meme statut deux fois (idempotent) -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"ENTRETIEN_PLANIFIE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Modification verrouillee -> 409",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"X\",\n  \"prenom\": \"Y\",\n  \"email\": \"{{emailCandidat}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = CANDIDATURE_VERROUILLEE', () => pm.expect(pm.response.json().code).to.eql('CANDIDATURE_VERROUILLEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "-> EMBAUCHE_EN_COURS -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"EMBAUCHE_EN_COURS\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Suppression refusee (embauche en cours) -> 409",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = CANDIDATURE_NON_SUPPRIMABLE', () => pm.expect(pm.response.json().code).to.eql('CANDIDATURE_NON_SUPPRIMABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Compensation -> ANNULEE -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"ANNULEE\",\n  \"commentaire\": \"MaterielIndisponibleFault\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('commentaire garde', () => pm.expect(pm.response.json().commentaire).to.eql('MaterielIndisponibleFault'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "ANNULEE est finale -> 409",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}/statut",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"statut\": \"EN_ATTENTE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = TRANSITION_INVALIDE', () => pm.expect(pm.response.json().code).to.eql('TRANSITION_INVALIDE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Supprimer l'offre utilisee -> 409",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres/{{offreId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = OFFRE_UTILISEE', () => pm.expect(pm.response.json().code).to.eql('OFFRE_UTILISEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Supprimer la candidature -> 204",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/{{candidatureId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Supprimer l'offre -> 204",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres/{{offreId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 204', () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Offre supprimee -> 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/offres/{{offreId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Methode non autorisee -> 405",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 405', () => pm.response.to.have.status(405));",
+                      "pm.test('Allow', () => pm.expect(pm.response.headers.get('Allow')).to.include('GET'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Erreur serveur simulee -> 500",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/debug/erreur",
+                "description": "Demarrer le service avec DEBUG_ENDPOINTS=true. Sans cela la route n'existe pas (404)."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 500', () => pm.response.to.have.status(500));",
+                      "pm.test('code = ERREUR_INTERNE', () => pm.expect(pm.response.json().code).to.eql('ERREUR_INTERNE'));",
+                      "pm.test('pas de trace de pile', () => pm.expect(pm.response.text()).to.not.include('Exception'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "entretien-service (REST)",
+      "item": [
+        {
+          "name": "Preparation (donnees pour les entretiens)",
+          "item": [
+            {
+              "name": "Creer une offre (candidature-service)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Chargé de recrutement\",\n  \"departement\": \"RH\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('offre2Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer une candidature EN_ATTENTE",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{offre2Id}},\n  \"nom\": \"Trabelsi\",\n  \"prenom\": \"Sarra\",\n  \"email\": \"{{emailCandidat2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('emailCandidat2', 'sarra.' + Date.now() + '@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('candidature2Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer une candidature EN_ATTENTE (a refuser)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{offre2Id}},\n  \"nom\": \"Gharbi\",\n  \"prenom\": \"Youssef\",\n  \"email\": \"{{emailCandidat3}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('emailCandidat3', 'youssef.' + Date.now() + '@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('candidature3Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Intervieweurs",
+          "item": [
+            {
+              "name": "Creer un intervieweur -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/intervieweurs",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"Haddad\",\n  \"prenom\": \"Rim\",\n  \"email\": \"{{emailIntervieweur}}\",\n  \"poste\": \"Responsable RH\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('emailIntervieweur', 'rim.' + Date.now() + '@entreprise.tn');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('intervieweurId', pm.response.json().id);",
+                      "pm.test('actif par defaut', () => pm.expect(pm.response.json().actif).to.eql(true));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Consulter -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/intervieweurs/{{intervieweurId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Lister les actifs -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/intervieweurs?actif=true"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Modifier -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/intervieweurs/{{intervieweurId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"Haddad\",\n  \"prenom\": \"Rim\",\n  \"email\": \"{{emailIntervieweur}}\",\n  \"poste\": \"Directrice RH\",\n  \"actif\": true\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('poste', () => pm.expect(pm.response.json().poste).to.eql('Directrice RH'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Invalide -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/intervieweurs",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"\",\n  \"email\": \"nope\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = VALIDATION_ECHOUEE', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ECHOUEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "E-mail deja utilise -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/intervieweurs",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"Autre\",\n  \"prenom\": \"Personne\",\n  \"email\": \"{{emailIntervieweur}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = INTERVIEWEUR_EXISTANT', () => pm.expect(pm.response.json().code).to.eql('INTERVIEWEUR_EXISTANT'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Introuvable -> 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/intervieweurs/999999"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = INTERVIEWEUR_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('INTERVIEWEUR_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Entretiens",
+          "item": [
+            {
+              "name": "Planifier un entretien -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature2Id}},\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"{{dateEntretien}}\",\n  \"dureeMinutes\": 45,\n  \"lieu\": \"Salle B2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const pad = n => String(n).padStart(2, '0');",
+                      "const d = new Date(Date.now() + 2 * 24 * 3600 * 1000);",
+                      "const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                      "pm.collectionVariables.set('dateEntretien', `${day}T10:00:00`);",
+                      "pm.collectionVariables.set('dateEntretienModifiee', `${day}T15:00:00`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('entretienId', pm.response.json().id);",
+                      "pm.test('PLANIFIE', () => pm.expect(pm.response.json().statut).to.eql('PLANIFIE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "La candidature est passee a ENTRETIEN_PLANIFIE -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/{{candidature2Id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('statut synchronise', () => pm.expect(pm.response.json().statut).to.eql('ENTRETIEN_PLANIFIE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Consulter -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Lister par candidature -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens?candidatureId={{candidature2Id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('un entretien', () => pm.expect(pm.response.json()).to.have.length(1));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Replanifier -> 200",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"dateHeure\": \"{{dateEntretienModifiee}}\",\n  \"dureeMinutes\": 60,\n  \"lieu\": \"Visio\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('lieu', () => pm.expect(pm.response.json().lieu).to.eql('Visio'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Deuxieme entretien pour la meme candidature -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature2Id}},\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"{{dateEntretien}}\",\n  \"dureeMinutes\": 45,\n  \"lieu\": \"Salle B2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = ENTRETIEN_DEJA_PLANIFIE', () => pm.expect(pm.response.json().code).to.eql('ENTRETIEN_DEJA_PLANIFIE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Date passee -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature3Id}},\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"2020-01-01T10:00:00\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = VALIDATION_ECHOUEE', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ECHOUEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Candidature introuvable -> 404",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": 999999,\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"{{dateEntretien}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = CANDIDATURE_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('CANDIDATURE_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Intervieweur introuvable -> 404",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature3Id}},\n  \"intervieweurId\": 999999,\n  \"dateHeure\": \"{{dateEntretien}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = INTERVIEWEUR_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('INTERVIEWEUR_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Intervieweur deja occupe -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature3Id}},\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"{{dateEntretienModifiee}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = INTERVIEWEUR_OCCUPE', () => pm.expect(pm.response.json().code).to.eql('INTERVIEWEUR_OCCUPE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Entretien introuvable -> 404",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens/999999"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 404', () => pm.response.to.have.status(404));",
+                      "pm.test('code = ENTRETIEN_INTROUVABLE', () => pm.expect(pm.response.json().code).to.eql('ENTRETIEN_INTROUVABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision avant feedback -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"EMBAUCHER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = FEEDBACK_REQUIS', () => pm.expect(pm.response.json().code).to.eql('FEEDBACK_REQUIS'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Feedback avec note invalide -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}/feedback",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": 9,\n  \"feedback\": \"x\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                      "pm.test('code = VALIDATION_ECHOUEE', () => pm.expect(pm.response.json().code).to.eql('VALIDATION_ECHOUEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Feedback -> 200",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}/feedback",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": 5,\n  \"feedback\": \"Excellent niveau technique\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('REALISE', () => pm.expect(pm.response.json().statut).to.eql('REALISE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision invalide -> 400",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"EN_ATTENTE\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 400', () => pm.response.to.have.status(400));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision EMBAUCHER -> 200",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"EMBAUCHER\",\n  \"commentaire\": \"Embauche validee\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('EMBAUCHER', () => pm.expect(pm.response.json().decision).to.eql('EMBAUCHER'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision deja prise -> 409",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"REFUSER\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = DECISION_DEJA_PRISE', () => pm.expect(pm.response.json().code).to.eql('DECISION_DEJA_PRISE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Requete de l'orchestrateur : embauche approuvee ? -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens?candidatureId={{candidature2Id}}&decision=EMBAUCHER",
+                "description": "Exactement l'appel que onboarding-orchestrator fait avant de lancer le provisionnement."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('liste non vide', () => pm.expect(pm.response.json()).to.have.length(1));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Suppression d'un entretien realise -> 409",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens/{{entretienId}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = ENTRETIEN_NON_SUPPRIMABLE', () => pm.expect(pm.response.json().code).to.eql('ENTRETIEN_NON_SUPPRIMABLE'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Entretiens : annulation et refus",
+          "item": [
+            {
+              "name": "Planifier (candidature 3) -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature3Id}},\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"{{dateEntretien}}\",\n  \"dureeMinutes\": 45,\n  \"lieu\": \"Salle B2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const pad = n => String(n).padStart(2, '0');",
+                      "const d = new Date(Date.now() + 2 * 24 * 3600 * 1000);",
+                      "const day = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;",
+                      "pm.collectionVariables.set('dateEntretien', `${day}T11:30:00`);",
+                      "pm.collectionVariables.set('dateEntretienModifiee', `${day}T15:00:00`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('entretien2Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Annuler -> 200",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens/{{entretien2Id}}/annuler"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('ANNULE', () => pm.expect(pm.response.json().statut).to.eql('ANNULE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Annuler deux fois -> 409",
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": "{{entretienUrl}}/entretiens/{{entretien2Id}}/annuler"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                      "pm.test('code = ENTRETIEN_NON_ANNULABLE', () => pm.expect(pm.response.json().code).to.eql('ENTRETIEN_NON_ANNULABLE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "La candidature est revenue a EN_ATTENTE -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/{{candidature3Id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('EN_ATTENTE', () => pm.expect(pm.response.json().statut).to.eql('EN_ATTENTE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Replanifier (nouvel entretien) -> 201",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{candidature3Id}},\n  \"intervieweurId\": {{intervieweurId}},\n  \"dateHeure\": \"{{dateEntretien}}\",\n  \"dureeMinutes\": 45,\n  \"lieu\": \"Salle B2\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('entretien3Id', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Feedback -> 200",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretien3Id}}/feedback",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": 2,\n  \"feedback\": \"Profil junior\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision REFUSER -> 200",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{entretien3Id}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"REFUSER\",\n  \"commentaire\": \"Profil insuffisant\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "La candidature est REFUSEE -> 200",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{candidatureUrl}}/candidatures/{{candidature3Id}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                      "pm.test('REFUSEE', () => pm.expect(pm.response.json().statut).to.eql('REFUSEE'));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Erreur serveur simulee -> 500",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{entretienUrl}}/debug/erreur",
+                "description": "Demarrer le service avec DEBUG_ENDPOINTS=true."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 500', () => pm.response.to.have.status(500));",
+                      "pm.test('code = ERREUR_INTERNE', () => pm.expect(pm.response.json().code).to.eql('ERREUR_INTERNE'));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "acces-materiel-service (SOAP) - a completer par Person B",
+      "item": [],
+      "description": "Requetes SOAP (creerAcces, attribuerMateriel, revoquerAcces et leurs fautes) a ajouter quand le WSDL est fige dans docs/contract/."
+    }
+  ],
+  "variable": [
+    {
+      "key": "candidatureUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "entretienUrl",
+      "value": "http://localhost:8082"
+    }
+  ]
+}
