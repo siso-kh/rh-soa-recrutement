@@ -1,17 +1,23 @@
+# Maven
 target/
-*.class
-*.jar
-*.war
-*.ear
-*.iml
+
+# Eclipse
 .metadata/
-bin/
 .project
 .classpath
 .settings/
-.vscode/*
-!.vscode/extensions.json
-!.vscode/tasks.json
-*.env
-.env.*
-!.env.example
+
+# VS Code / IntelliJ
+.vscode/
+.idea/
+*.iml
+
+# Local H2 databases and logs
+data/
+*.mv.db
+*.trace.db
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
