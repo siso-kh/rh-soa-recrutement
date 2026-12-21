@@ -181,5 +181,5 @@ Retries are safe: the same status twice gives 200. A 409 `TRANSITION_INVALIDE` m
 
 ## Needed from Person B
 
-- The WSDL for `acces-materiel-service`, committed under `docs/contract/` so the Postman SOAP requests can be written.
+- The final WSDL for `acces-materiel-service`; its contract and WSDL TODO are currently under `contracts/`.
 - The event names and payloads that `notification-service` consumes.

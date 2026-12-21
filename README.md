@@ -25,11 +25,11 @@ README.md
 docs/                         api-contract.md, diagrams/
 postman/                      Postman collection
 src/
-  candidature-service/        Person A    (its own pom.xml, src/main, src/test)
-  entretien-service/          Person A
-  acces-materiel-service/     Person B    (to come)
-  onboarding-orchestrator/    Person B    (to come)
-  notification-service/       Person B    (to come)
+  candidature-service/        Person A    (Java 17 Maven module)
+  entretien-service/          Person A    (Java 17 Maven module)
+acces-materiel-service/       Person B    (standalone Java 8 Maven project)
+onboarding-orchestrator/      Person B    (standalone Java 8 Maven project)
+notification-service/         Person B    (standalone Java 8 Maven project)
 ```
 
 Inside each service, the layers are the ones the assignment asks for:
@@ -47,7 +47,7 @@ src/main/resources/META-INF/persistence.xml
 
 ## Requirements
 
-- JDK 17 or newer
+- JDK 17 or newer for the REST services; JDK 8 for the standalone SOAP/onboarding services
 - Maven 3.9 or newer
 - Postman (to run the collection)
 
@@ -59,7 +59,17 @@ From the repository root:
 mvn clean package
 ```
 
-This compiles every module, runs the tests, and for each service produces `target/<service>.jar` plus its dependencies in `target/lib/`.
+This builds and tests the two Java 17 REST modules declared in the root Maven reactor: `candidature-service` and `entretien-service`.
+
+The SOAP, notification, and onboarding projects are standalone Java 8 Maven projects. Build and test them in dependency order (the orchestrator uses the access and notification artifacts):
+
+```bash
+(cd acces-materiel-service && mvn clean install)
+(cd notification-service && mvn clean install)
+(cd onboarding-orchestrator && mvn clean verify)
+```
+
+GitHub Actions runs both build groups on pushes to `main` and pull requests targeting `main`.
 
 ## Run
 
@@ -215,10 +225,9 @@ The provisioning failure (SOAP fault, then compensation) is demonstrated through
 
 ## Working together
 
-- Each person edits only their own service folders under `src/`. That keeps merges conflict-free.
-- Files outside `src/` (`pom.xml`, `.gitignore`, `README.md`, `docs/`, `postman/`) are small configuration changes: commit them straight to `main`, pull before you start, and tell the other person.
-- In `pom.xml`, each person adds their own `<module>` lines inside their own block.
-- Before merging anything, `mvn clean package` must pass.
+- Make changes on a branch and open a pull request to `main`; coordinate edits to shared configuration and documentation.
+- The root `pom.xml` aggregates only the two Java 17 REST services. The SOAP, notification, and onboarding projects are built separately as described above.
+- Before merging, require both GitHub Actions checks (REST and standalone services) to pass. Configure them as required status checks in the repository's branch protection settings to enforce this.
 - Test on both Ubuntu (Eclipse) and Windows (VS Code) now and then. `.gitattributes` keeps line endings consistent.
 
 <!-- Person B: add your services' build, run, URLs and sample requests below this line. -->

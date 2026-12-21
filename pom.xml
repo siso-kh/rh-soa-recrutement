@@ -10,9 +10,8 @@
   <packaging>pom</packaging>
   <name>RH SOA - Recrutement et integration</name>
 
-  <!-- One module per service, each living in its own folder under src/.
-       Person A edits only the "Person A" block, Person B only the "Person B" block,
-       so the two never touch the same lines. -->
+  <!-- The Java 17 REST services form this reactor. The standalone Java 8
+       projects are built separately by the CI workflow. -->
   <modules>
     <!-- Person A -->
     <module>src/candidature-service</module>

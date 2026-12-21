@@ -1,7 +1,7 @@
 # Contrat SOAP - acces-materiel-service (Legacy)
 
 - Namespace cible: `http://rh.essths.tn/soap/acces-materiel`
-- Port / Endpoint local prévu: `http://localhost:8081/ws/acces-materiel?wsdl`
+- Port / Endpoint local prévu: `http://localhost:8083/ws/acces-materiel?wsdl`
 
 ## Opérations
 1. `creerAcces(candidatureId, emailPro, role)` -> `{ accesId, statut }`

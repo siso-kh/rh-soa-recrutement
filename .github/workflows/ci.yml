@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rest-services:
+    name: REST services (Java 17)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            src/**/pom.xml
+      - name: Verify REST services
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+  legacy-services:
+    name: SOAP, notification, and onboarding services (Java 8)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '8'
+          cache: maven
+          cache-dependency-path: |
+            acces-materiel-service/pom.xml
+            notification-service/pom.xml
+            onboarding-orchestrator/pom.xml
+      - name: Verify SOAP access service and install artifact
+        working-directory: acces-materiel-service
+        run: mvn --batch-mode --no-transfer-progress clean install
+      - name: Verify notification service and install artifact
+        working-directory: notification-service
+        run: mvn --batch-mode --no-transfer-progress clean install
+      - name: Verify onboarding orchestrator
+        working-directory: onboarding-orchestrator
+        run: mvn --batch-mode --no-transfer-progress clean verify
