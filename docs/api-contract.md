@@ -179,7 +179,20 @@ Interview `statut`: `PLANIFIE`, `REALISE`, `ANNULE`. `decision`: `EN_ATTENTE`, `
 
 Retries are safe: the same status twice gives 200. A 409 `TRANSITION_INVALIDE` means someone else already moved the candidature, so stop and read it again.
 
-## Needed from Person B
+## From Person B
 
-- The final WSDL for `acces-materiel-service`; its contract and WSDL TODO are currently under `contracts/`.
-- The event names and payloads that `notification-service` consumes.
+- The SOAP contract is committed: `contracts/acces-materiel.wsdl` and `contracts/acces-materiel.xsd` (service on port 8083).
+- Events that `notification-service` understands today: `OnboardingConfirme` and `OnboardingAnnule`. The payload is in `notification-service`.
+- Still needed: the orchestrator's REST entry point and its calls to the two REST services, as in the cheat sheet above.
+
+
+## onboarding-orchestrator (port 8084)
+
+| Method | Path | Success | Errors |
+|---|---|---|---|
+| GET | `/health` | 200 service health | 405 |
+| POST | `/onboard` | 201 when completed; 200 when a terminal failure/compensation outcome is recorded | 400 invalid payload, 409 hire not approved, 502 upstream service unavailable |
+
+Request: `{"candidatureId":"1","emailPro":"prenom.nom@entreprise.tn","role":"DEVELOPPEUR","typeMateriel":"PC-PORTABLE"}`. The orchestrator verifies an `EMBAUCHER` decision through entretien-service, moves the candidature to `EMBAUCHE_EN_COURS`, executes the SOAP provisioning saga, then updates the candidature to `CONFIRMEE` or `ANNULEE` when compensation is successful. A `COMPENSATION_FAILED` outcome is returned with `manualInterventionRequired=true`; the candidature remains `EMBAUCHE_EN_COURS` for manual handling.
+
+Environment: `PORT` (8084), `CANDIDATURE_SERVICE_URL` (8081), `ENTRETIEN_SERVICE_URL` (8082), `ACCES_MATERIEL_WSDL` (8083 WSDL), `ONBOARDING_DB_URL`, `ONBOARDING_DB_USER`, `ONBOARDING_DB_PASS`.

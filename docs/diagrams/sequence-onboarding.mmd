@@ -1,65 +1,46 @@
 sequenceDiagram
-    autonumber
-    actor RH as RH / Client
-    participant O as onboarding-orchestrator
-    participant C as candidature-service (REST)
-    participant E as entretien-service (REST)
-    participant A as acces-materiel-service (SOAP)
-    participant N as notification-service (evenements)
+  autonumber
+  actor RH as Recruteur
+  participant UI as Frontend JSP
+  participant C as candidature-service REST
+  participant E as entretien-service REST
+  participant O as onboarding-orchestrator
+  participant DB as Saga DB
+  participant S as acces-materiel-service SOAP
+  participant N as notification-service
 
-    RH->>O: POST /onboardings {candidatureId}
-    O->>C: GET /candidatures/{id}
-    alt candidature-service injoignable
-        C--xO: timeout
-        O-->>RH: 503 SERVICE_CANDIDATURE_INDISPONIBLE (rien a annuler)
-    else candidature introuvable
-        C-->>O: 404 CANDIDATURE_INTROUVABLE
-        O-->>RH: 404
-    else statut different de ENTRETIEN_PLANIFIE
-        C-->>O: 200 statut = REFUSEE ou autre
-        O-->>RH: 409 CANDIDATURE_NON_ELIGIBLE
-    else candidature eligible
-        C-->>O: 200 statut = ENTRETIEN_PLANIFIE
-        O->>E: GET /entretiens?candidatureId={id}&decision=EMBAUCHER
-        alt aucune decision EMBAUCHER
-            E-->>O: 200 liste vide
-            O-->>RH: 409 EMBAUCHE_NON_APPROUVEE
-        else embauche approuvee
-            E-->>O: 200 [entretien avec decision EMBAUCHER]
-            O->>C: PUT /candidatures/{id}/statut EMBAUCHE_EN_COURS
-            C-->>O: 200
-            O->>A: creerAcces(employe)
-            alt AccesInvalideFault
-                A-->>O: SOAP Fault AccesInvalideFault
-                Note over O: rien a revoquer, compensation partielle
-                O->>C: PUT /candidatures/{id}/statut ANNULEE (commentaire = faute)
-                O-)N: evenement EmbaucheEchouee
-                N-->>N: e-mail simule au candidat, au manager et a l'IT
-                O-->>RH: 502 PROVISIONNEMENT_ECHOUE
-            else acces cree
-                A-->>O: accesId
-                O->>A: attribuerMateriel(accesId, materiel)
-                alt MaterielIndisponibleFault
-                    A-->>O: SOAP Fault MaterielIndisponibleFault
-                    O->>A: revoquerAcces(accesId)
-                    alt revocation reussie
-                        A-->>O: ok
-                    else revocation en echec (nouvelle tentative puis traitement manuel)
-                        A--xO: erreur
-                        Note over O: signale pour traitement manuel
-                    end
-                    O->>C: PUT /candidatures/{id}/statut ANNULEE (commentaire = faute)
-                    O-)N: evenement EmbaucheEchouee
-                    N-->>N: e-mail simule au candidat, au manager et a l'IT
-                    O-->>RH: 502 PROVISIONNEMENT_ECHOUE
-                else materiel attribue
-                    A-->>O: ok
-                    O->>C: PUT /candidatures/{id}/statut CONFIRMEE
-                    C-->>O: 200
-                    O-)N: evenement EmbaucheConfirmee
-                    N-->>N: e-mail simule au candidat, au manager et a l'IT
-                    O-->>RH: 201 onboarding CONFIRMEE
-                end
-            end
-        end
+  RH->>UI: Décider l'embauche
+  UI->>E: GET /entretiens?candidatureId&decision=EMBAUCHER
+  E-->>UI: Décision validée
+  UI->>C: PUT /candidatures/{id}/statut
+  Note over UI,C: EMBAUCHE_EN_COURS
+  UI->>O: Démarrer onboarding
+  O->>DB: Persist PENDING puis PROVISIONING
+  O->>S: creerAcces(candidatureId, email, role)
+  S-->>O: accesId
+  O->>DB: Persist accesId (checkpoint durable)
+  O->>S: attribuerMateriel(candidatureId, type)
+  alt Provisioning réussi
+    S-->>O: materielId
+    O->>DB: Persist COMPLETED
+    O->>N: OnboardingConfirme
+    O-->>UI: COMPLETED
+    UI->>C: PUT statut=CONFIRMEE
+  else Échec attribution matériel
+    S-->>O: MaterielIndisponibleFault
+    O->>S: revoquerAcces(accesId, motif)
+    alt Compensation réussie
+      S-->>O: REVOQUE
+      O->>DB: Persist COMPENSATED
+      O->>N: OnboardingAnnule
+      O-->>UI: COMPENSATED
+      UI->>C: PUT statut=ANNULEE
+    else Compensation échoue
+      S-->>O: SOAP fault / indisponible
+      O->>DB: Persist COMPENSATION_FAILED
+      O-->>UI: Intervention manuelle requise
     end
+  else Échec avant création du compte
+    O->>DB: Persist FAILED
+    O-->>UI: FAILED
+  end

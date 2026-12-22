@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "29e36cad-3652-5230-99fc-fb08c50c2ea6",
     "name": "RH SOA - Recrutement et integration",
-    "description": "Services de Person A : candidature-service (8081) et entretien-service (8082).\nLancer les deux services, puis le Collection Runner dans l'ordre. Les requetes 500 demandent DEBUG_ENDPOINTS=true.",
+    "description": "candidature-service (8081), entretien-service (8082) et acces-materiel-service SOAP (8083).\nLancer les deux services, puis le Collection Runner dans l'ordre. Les requetes 500 demandent DEBUG_ENDPOINTS=true.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -2188,9 +2188,308 @@
       ]
     },
     {
-      "name": "acces-materiel-service (SOAP) - a completer par Person B",
-      "item": [],
-      "description": "Requetes SOAP (creerAcces, attribuerMateriel, revoquerAcces et leurs fautes) a ajouter quand le WSDL est fige dans docs/contract/."
+      "name": "acces-materiel-service (SOAP)",
+      "description": "Legacy provisioning service. Contract: contracts/acces-materiel.wsdl. Start it first (default port 8083).",
+      "item": [
+        {
+          "name": "WSDL est publie -> 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{soapUrl}}?wsdl"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('3 operations', () => { const b = pm.response.text(); ['creerAcces','attribuerMateriel','revoquerAcces'].forEach(o => pm.expect(b).to.include('operation name=\"' + o + '\"')); });",
+                  "pm.test('faute declaree', () => pm.expect(pm.response.text()).to.include('MaterielIndisponibleFault'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "creerAcces -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://rh.essths.tn/soap/acces-materiel\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <acc:creerAcces>\n      <candidatureId>CAND-{{$timestamp}}</candidatureId>\n      <emailPro>amina@entreprise.tn</emailPro>\n      <role>DEV</role>\n    </acc:creerAcces>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "const m = pm.response.text().match(/<return>([^<]+)<\\/return>/);",
+                  "pm.test('accesId commence par ACC-', () => { pm.expect(m).to.not.equal(null); pm.expect(m[1]).to.match(/^ACC-/); });",
+                  "pm.collectionVariables.set('accesId', m ? m[1] : '');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "attribuerMateriel -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://rh.essths.tn/soap/acces-materiel\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <acc:attribuerMateriel>\n      <candidatureId>CAND-{{$timestamp}}</candidatureId>\n      <typeMateriel>PC-PORTABLE</typeMateriel>\n    </acc:attribuerMateriel>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('materielId commence par MAT-', () => pm.expect(pm.response.text()).to.match(/<return>MAT-[^<]+<\\/return>/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "attribuerMateriel en rupture -> faute SOAP 500",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://rh.essths.tn/soap/acces-materiel\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <acc:attribuerMateriel>\n      <candidatureId>CAND-{{$timestamp}}</candidatureId>\n      <typeMateriel>RUPTURE</typeMateriel>\n    </acc:attribuerMateriel>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            },
+            "description": "Declenche la faute de domaine qui lance la compensation (revoquerAcces) dans l'orchestrateur."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 500', () => pm.response.to.have.status(500));",
+                  "pm.test('faute MaterielIndisponibleFault', () => { const b = pm.response.text(); pm.expect(b).to.include('Fault'); pm.expect(b).to.include('MaterielIndisponibleFault'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "attribuerMateriel sans type -> faute SOAP 500",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://rh.essths.tn/soap/acces-materiel\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <acc:attribuerMateriel>\n      <candidatureId>CAND-{{$timestamp}}</candidatureId>\n    </acc:attribuerMateriel>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 500', () => pm.response.to.have.status(500));",
+                  "pm.test('faute', () => pm.expect(pm.response.text()).to.include('MaterielIndisponibleFault'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "revoquerAcces (compensation) -> 200",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "url": "{{soapUrl}}",
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:acc=\"http://rh.essths.tn/soap/acces-materiel\">\n  <soapenv:Header/>\n  <soapenv:Body>\n    <acc:revoquerAcces>\n      <accesId>{{accesId}}</accesId>\n      <motif>MaterielIndisponibleFault</motif>\n    </acc:revoquerAcces>\n  </soapenv:Body>\n</soapenv:Envelope>",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('acces revoque', () => pm.expect(pm.response.text()).to.include('REVOQUE:' + pm.collectionVariables.get('accesId')));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "onboarding-orchestrator (REST + Saga)",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{onboardingUrl}}/health",
+              "host": [
+                "{{onboardingUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Start onboarding (approved candidature)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidatureId\": \"1\",\n  \"emailPro\": \"prenom.nom@entreprise.tn\",\n  \"role\": \"DEVELOPPEUR\",\n  \"typeMateriel\": \"PC-PORTABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{onboardingUrl}}/onboard",
+              "host": [
+                "{{onboardingUrl}}"
+              ],
+              "path": [
+                "onboard"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Start onboarding (force material fault / compensation demo)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidatureId\": \"1\",\n  \"emailPro\": \"prenom.nom@entreprise.tn\",\n  \"role\": \"DEVELOPPEUR\",\n  \"typeMateriel\": \"RUPTURE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{onboardingUrl}}/onboard",
+              "host": [
+                "{{onboardingUrl}}"
+              ],
+              "path": [
+                "onboard"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -2201,6 +2500,15 @@
     {
       "key": "entretienUrl",
       "value": "http://localhost:8082"
+    },
+    {
+      "key": "soapUrl",
+      "value": "http://localhost:8083/ws/acces-materiel"
+    },
+    {
+      "key": "onboardingUrl",
+      "value": "http://localhost:8084",
+      "type": "string"
     }
   ]
 }

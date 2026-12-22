@@ -5,5 +5,6 @@ public enum SagaStatus {
     PROVISIONING,
     COMPLETED,
     COMPENSATED,
-    FAILED
+    FAILED,
+    COMPENSATION_FAILED
 }

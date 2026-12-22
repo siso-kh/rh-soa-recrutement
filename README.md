@@ -1,233 +1,137 @@
-# Recrutement et intégration RH (SOA et services web)
+# Recrutement et intégration RH — SOA & Services Web
 
-École Supérieure des Sciences et de la Technologie de Hammam Sousse, 3ème année LI, 2026-2027.
+Projet pédagogique de 3ème année LI, ESSTHS Hammam Sousse — année universitaire 2026–2027. Le système modélise un processus RH distribué : publication d’offres, dépôt de candidatures, planification et décision d’entretien, puis création des accès et attribution de matériel lors de l’embauche.
 
-A hiring flow built as small services: an application, an interview, a hiring decision, then access and equipment created by a legacy SOAP service. REST services and the SOAP service live side by side, and a saga in the orchestrator undoes partial work when provisioning fails.
+Le projet illustre la coexistence de microservices REST et d’un service SOAP « legacy » simulé. L’orchestration d’intégration utilise une saga avec compensation en cas d’échec du provisioning.
 
-## Services
+## 1. Architecture et services
 
-| Service | Type | Port | Owner | What it does |
-|---|---|---|---|---|
-| `candidature-service` | REST | 8081 | Person A | Job postings, applications, application status |
-| `entretien-service` | REST | 8082 | Person A | Interviewers, interview scheduling, feedback, final decision |
-| `acces-materiel-service` | SOAP (WSDL) | 8083 (proposed) | Person B | Legacy IT/HR provisioning: `creerAcces`, `attribuerMateriel`, `revoquerAcces` |
-| `onboarding-orchestrator` | REST + saga | 8084 (proposed) | Person B | Runs the hiring flow, calls the SOAP service, compensates on failure |
-| `notification-service` | Event consumer | 8085 (proposed) | Person B | Reads hiring events, simulates e-mails |
+| Module | Type | Port | Responsabilité | Persistance |
+|---|---|---:|---|---|
+| `candidature-service` | REST / JSON | 8081 | Offres d’emploi, candidatures et cycle de statut | H2, base `candidature-db` |
+| `entretien-service` | REST / JSON | 8082 | Intervieweurs, planification, feedback et décision | H2, base `entretien-db` |
+| `acces-materiel-service` | SOAP 1.1 / WSDL | 8083 | Création/révocation d’accès et attribution de matériel simulés | Mémoire du processus (simulation) |
+| `onboarding-orchestrator` | REST + Saga + client SOAP | 8084 | Vérifie la décision d’embauche, coordonne le provisioning et la compensation | H2, base `onboarding-db` |
+| `notification-service` | Consommateur d’événements simulé (bibliothèque) | — | Traite `OnboardingConfirme` et `OnboardingAnnule` (journalisation) | Aucune |
+| `frontend-jsp` | Interface JSP | Tomcat 10.1 | Portail RH pour les opérations principales | Aucune |
 
-The exact REST contract (endpoints, JSON, status codes, error format, status lifecycle) is in [`docs/api-contract.md`](docs/api-contract.md). The sequence diagram of the critical flow, with its failure paths, is in [`docs/diagrams/sequence-onboarding.mmd`](docs/diagrams/sequence-onboarding.mmd).
+Chaque service REST possède ses couches `model / service / resource` (avec `RestRouter`) et son propre `persistence.xml`. Les bases ne sont pas partagées : les services communiquent par HTTP/JSON ou SOAP. Le consommateur de notifications est appelé en mémoire dans cette version ; ce n’est pas encore un broker de messages.
 
-## Repository layout
+**Diagrammes :** [architecture](docs/diagrams/architecture.mmd) · [séquence onboarding et chemins d’échec](docs/diagrams/sequence-onboarding.mmd). GitHub affiche les fichiers Mermaid. Ils peuvent être importés/recréés dans Excalidraw pour la présentation, mais les sources Mermaid restent la référence versionnée.
 
-```
-pom.xml                       parent: lists the modules, pins dependency versions
-.gitignore  .gitattributes    repository rules
-README.md
-docs/                         api-contract.md, diagrams/
-postman/                      Postman collection
-src/
-  candidature-service/        Person A    (Java 17 Maven module)
-  entretien-service/          Person A    (Java 17 Maven module)
-acces-materiel-service/       Person B    (standalone Java 8 Maven project)
-onboarding-orchestrator/      Person B    (standalone Java 8 Maven project)
-notification-service/         Person B    (standalone Java 8 Maven project)
-```
+## 2. Prérequis
 
-Inside each service, the layers are the ones the assignment asks for:
+- JDK 17 ou supérieur
+- Apache Maven 3.9+
+- Apache Tomcat 10.1+ pour le portail JSP
+- Postman (ou Newman) pour la collection de tests
 
-```
-tn.essths.rh.<service>
-  model/       JPA entities, enums, dto/ (request and response records)
-  service/     business rules and transactions
-  resource/    HTTP: RestRouter and one *Resource class per URL family
-  client/      calls to another service (entretien-service only)
-  util/        Json, Config
-  App, Main    start-up
-src/main/resources/META-INF/persistence.xml
-```
+## 3. Compilation et tests
 
-## Requirements
-
-- JDK 17 or newer for the REST services; JDK 8 for the standalone SOAP/onboarding services
-- Maven 3.9 or newer
-- Postman (to run the collection)
-
-## Build
-
-From the repository root:
+Depuis la racine du dépôt :
 
 ```bash
-mvn clean package
+mvn --batch-mode clean verify
 ```
 
-This builds and tests the two Java 17 REST modules declared in the root Maven reactor: `candidature-service` and `entretien-service`.
+Le `pom.xml` racine agrège les modules REST, SOAP, notification, orchestrateur et frontend. Le build complet vérifie les tests unitaires/API de chaque module et produit le WAR du portail.
 
-The SOAP, notification, and onboarding projects are standalone Java 8 Maven projects. Build and test them in dependency order (the orchestrator uses the access and notification artifacts):
+Pour le seul portail :
 
 ```bash
-(cd acces-materiel-service && mvn clean install)
-(cd notification-service && mvn clean install)
-(cd onboarding-orchestrator && mvn clean verify)
+mvn -pl frontend-jsp -am package
 ```
 
-GitHub Actions runs both build groups on pushes to `main` and pull requests targeting `main`.
+Le fichier généré est `frontend-jsp/target/rh-portal.war`.
 
-## Run
+## 4. Démarrage des services
 
-Open one terminal per service, at the repository root.
-
-Ubuntu or macOS:
+Lancer chaque commande dans un terminal séparé, depuis la racine du dépôt. Après compilation :
 
 ```bash
 java -jar src/candidature-service/target/candidature-service.jar
 java -jar src/entretien-service/target/entretien-service.jar
+java -jar acces-materiel-service/target/acces-materiel-service.jar
+java -jar onboarding-orchestrator/target/onboarding-orchestrator.jar
 ```
 
-Windows (PowerShell):
+Ordre recommandé : candidature, entretien, SOAP, puis orchestrateur. `notification-service` est une bibliothèque de consommation d’événements appelée par l’orchestrateur (pas un serveur autonome à maintenir en écoute). Les valeurs par défaut sont les ports 8081 à 8084. Le service SOAP publie son WSDL sur `http://localhost:8083/ws/acces-materiel?wsdl`; l’orchestrateur expose `GET http://localhost:8084/health` et `POST http://localhost:8084/onboard`.
 
-```powershell
-java -jar src\candidature-service\target\candidature-service.jar
-java -jar src\entretien-service\target\entretien-service.jar
-```
+### Configuration
 
-Start `candidature-service` first: `entretien-service` calls it when an interview is scheduled.
+Les paramètres JVM `-DKEY=value` sont lus avant les variables d’environnement.
 
-Settings are read from `-Dkey=value` first, then from environment variables:
-
-| Setting | Default | Meaning |
+| Variable | Valeur par défaut | Module |
 |---|---|---|
-| `PORT` | 8081 / 8082 | HTTP port |
-| `DB_URL` | `jdbc:h2:file:./data/<service>-db` | JDBC URL of the service's own database |
-| `SEED` | `true` | Insert demo data when the database is empty |
-| `CANDIDATURE_SERVICE_URL` | `http://localhost:8081` | entretien-service only |
-| `DEBUG_ENDPOINTS` | `false` | `true` adds `GET /debug/erreur`, which always answers 500 (for the demo and Postman) |
+| `PORT` | 8081 / 8082 / 8083 / 8084 selon le service | Services |
+| `DB_URL` | H2 fichier local | REST services |
+| `SEED` | `true` | REST services |
+| `CANDIDATURE_SERVICE_URL` | `http://localhost:8081` | entretien / orchestrateur / JSP proxy |
+| `ENTRETIEN_SERVICE_URL` | `http://localhost:8082` | orchestrateur |
+| `ACCES_MATERIEL_WSDL` | `http://localhost:8083/ws/acces-materiel?wsdl` | orchestrateur |
+| `ONBOARDING_DB_URL` | valeur définie dans `persistence.xml` | orchestrateur |
+| `ONBOARDING_SERVICE_URL` | `http://localhost:8084` | JSP proxy |
 
-Bash example: `DEBUG_ENDPOINTS=true java -jar ...`. PowerShell example: `$env:DEBUG_ENDPOINTS="true"; java -jar ...`.
+## 5. Déployer le frontend JSP
 
-### From Eclipse (Ubuntu)
+1. Compiler le WAR avec `mvn -pl frontend-jsp -am package`.
+2. Copier `frontend-jsp/target/rh-portal.war` dans le répertoire `webapps/` de Tomcat 10.1.
+3. Démarrer Tomcat et ouvrir `http://localhost:8080/rh-portal/`.
+4. Démarrer les services REST et SOAP avant d’utiliser le portail.
 
-File, Import, Maven, Existing Maven Projects, choose the repository root. Open `Main.java` of a service, Run As, Java Application. Set environment variables in Run Configurations, Environment tab.
+`api.jsp` sert de proxy same-origin vers les services REST. Il n’expose que trois destinations configurées (`candidature`, `entretien`, `onboarding`) et bloque les chemins relatifs suspects. Pour un déploiement non local, définir les variables d’environnement du processus Tomcat : `CANDIDATURE_SERVICE_URL`, `ENTRETIEN_SERVICE_URL`, `ONBOARDING_SERVICE_URL`.
 
-### From VS Code (Windows)
+## 6. Parcours fonctionnel
 
-Open the repository root with the Extension Pack for Java. Open `Main.java` of a service and use Run above `main`.
+1. Créer une offre (`POST /offres`).
+2. Déposer une candidature (`POST /candidatures`).
+3. Planifier un entretien (`POST /entretiens`). L’entretien-service vérifie la candidature auprès de candidature-service.
+4. Enregistrer le feedback (`POST /entretiens/{id}/feedback`), puis la décision (`POST /entretiens/{id}/decision`).
+5. Si la décision est `EMBAUCHER`, lancer l’onboarding (`POST /onboard`). L’orchestrateur vérifie à nouveau la décision avant de démarrer la saga.
+6. En cas de succès, le statut de candidature devient `CONFIRMEE`. Si l’attribution du matériel échoue et que la révocation du compte réussit, la saga devient `COMPENSATED` et la candidature `ANNULEE`.
+7. Si la compensation échoue, la saga devient `COMPENSATION_FAILED`, le champ `manualInterventionRequired` vaut `true` et la candidature reste `EMBAUCHE_EN_COURS` pour traitement manuel.
 
-## Demo data
-
-With `SEED=true` on an empty database:
-
-- candidature-service: 3 job postings (the third is closed) and 3 applications, ids 1 to 3
-- entretien-service: 2 interviewers, ids 1 and 2
-
-## Database per service
-
-Each service owns one H2 database in `./data/`, described by its own `persistence.xml` (persistence unit `candidaturePU` or `entretienPU`, Hibernate, `hbm2ddl.auto=update`). No service reads another's tables: they talk through REST.
-
-| Service | Database file | Tables |
-|---|---|---|
-| candidature-service | `data/candidature-db` | `offre_emploi`, `candidature` |
-| entretien-service | `data/entretien-db` | `intervieweur`, `entretien` |
-
-Reset a service's data: stop it and delete its `data/<service>-db.mv.db` file. To use MySQL or PostgreSQL instead, change the four `jakarta.persistence.jdbc.*` properties in `persistence.xml` and replace the `h2` dependency in the service's `pom.xml`.
-
-## Try it
-
-Ids below assume the demo data on a fresh database.
-
-Schedule an interview for application 1. The date must be in the future, so change it if `2027-01-12` has already passed:
+### Exemple — lancer l’onboarding
 
 ```bash
-curl -i -X POST http://localhost:8082/entretiens \
-  -H "Content-Type: application/json" \
-  -d '{"candidatureId":1,"intervieweurId":1,"dateHeure":"2027-01-12T10:00:00","dureeMinutes":45,"lieu":"Salle B2"}'
+curl -i -X POST http://localhost:8084/onboard \
+  -H 'Content-Type: application/json' \
+  -d '{"candidatureId":"1","emailPro":"prenom.nom@entreprise.tn","role":"DEVELOPPEUR","typeMateriel":"PC-PORTABLE"}'
 ```
 
-```
-HTTP/1.1 201 Created
-Location: /entretiens/1
+Test de compensation (stock simulé indisponible) : utiliser `"typeMateriel":"RUPTURE"`. Le service SOAP lève `MaterielIndisponibleFault`; l’orchestrateur tente ensuite `revoquerAcces`.
 
-{"id":1,"candidatureId":1,"intervieweurId":1,"intervieweurNom":"Rim Haddad",
- "dateHeure":"2027-01-12T10:00:00","dureeMinutes":45,"lieu":"Salle B2","statut":"PLANIFIE",
- "note":null,"feedback":null,"decision":"EN_ATTENTE","commentaireDecision":null,"dateDecision":null}
-```
+## 7. Contrats, tests et documentation
 
-entretien-service has also moved application 1 to `ENTRETIEN_PLANIFIE`:
+- Contrat REST : [`docs/api-contract.md`](docs/api-contract.md)
+- Contrat SOAP : [`contracts/acces-materiel-contract.md`](contracts/acces-materiel-contract.md)
+- WSDL/XSD : [`contracts/acces-materiel.wsdl`](contracts/acces-materiel.wsdl), [`contracts/acces-materiel.xsd`](contracts/acces-materiel.xsd)
+- Collection Postman : [`postman/rh-soa-recrutement.postman_collection.json`](postman/rh-soa-recrutement.postman_collection.json)
+
+Importer la collection dans Postman après avoir démarré les services concernés. Newman :
 
 ```bash
-curl http://localhost:8081/candidatures/1
+npx newman run postman/rh-soa-recrutement.postman_collection.json
 ```
 
-Record the feedback, then decide:
+Les endpoints REST retournent du JSON et utilisent notamment 200, 201, 204, 400, 404, 405, 409 et 5xx selon les cas. Le détail des routes et des transitions de statut est décrit dans le contrat REST.
 
-```bash
-curl -X POST http://localhost:8082/entretiens/1/feedback -H "Content-Type: application/json" \
-  -d '{"note":5,"feedback":"Excellent niveau technique"}'
-curl -X POST http://localhost:8082/entretiens/1/decision -H "Content-Type: application/json" \
-  -d '{"decision":"EMBAUCHER","commentaire":"Embauche validée"}'
-```
+## 8. Données et limites connues
 
-Ask what the orchestrator asks, "is this hire approved?":
+- Les services REST et l’orchestrateur utilisent chacun leur propre base H2 locale. Arrêter le service avant de supprimer ses fichiers `*.mv.db` pour réinitialiser les données.
+- Le service SOAP stocke les comptes et matériels simulés en mémoire : les répétitions de provisioning avec le même payload sont idempotentes pendant la vie du processus, mais un redémarrage efface ces données.
+- Le consommateur de notifications est un adaptateur local, pas un broker Kafka/RabbitMQ.
+- Le flux de saga est compensatoire, pas une transaction distribuée ACID. `COMPENSATION_FAILED` est un état d’alerte nécessitant une intervention manuelle.
+- Le frontend est une interface de démonstration ; il ne fournit pas encore d’authentification/autorisation RH. Ne pas exposer ce portail sur Internet sans contrôle d’accès, CSRF et durcissement du proxy.
 
-```bash
-curl "http://localhost:8082/entretiens?candidatureId=1&decision=EMBAUCHER"
-```
+## 9. Répartition du travail
 
-Move an application along its lifecycle, as the orchestrator does:
+À compléter avec les noms réels de l’équipe avant la remise. Proposition basée sur la séparation actuelle des modules :
 
-```bash
-curl -X PUT http://localhost:8081/candidatures/1/statut -H "Content-Type: application/json" \
-  -d '{"statut":"EMBAUCHE_EN_COURS"}'
-```
-
-### Errors
-
-Every error has the same JSON shape. Example, an illegal status change on an application that is still `EN_ATTENTE`:
-
-```bash
-curl -i -X PUT http://localhost:8081/candidatures/2/statut -H "Content-Type: application/json" -d '{"statut":"CONFIRMEE"}'
-```
-
-```
-HTTP/1.1 409 Conflict
-
-{"timestamp":"2026-12-20T04:41:30.066420984Z","status":409,"error":"Conflict","code":"TRANSITION_INVALIDE",
- "message":"Passage de EN_ATTENTE à CONFIRMEE interdit","path":"/candidatures/2/statut"}
-```
-
-| Code | Meaning in these services |
+| Rôle | Périmètre |
 |---|---|
-| 200, 201, 204 | Success, created (with `Location`), deleted |
-| 400 | Invalid JSON, failed validation (`details` lists each field), bad id or query value |
-| 404 | Resource or referenced resource not found |
-| 405 | Wrong method (`Allow` header lists the right ones) |
-| 409 | State conflict: invalid status change, duplicate, closed posting, interviewer already booked |
-| 500 | Unexpected bug, generic message, details only in the server log |
-| 502, 503 | entretien-service could not use candidature-service |
+| Personne A | `candidature-service`, `entretien-service`, leurs bases H2, API REST et tests |
+| Personne B | `acces-materiel-service` SOAP, `onboarding-orchestrator`, `notification-service`, contrat WSDL/XSD et tests de saga |
+| Intégration / équipe | Maven reactor, CI, Postman, frontend JSP, diagrammes, README et rapport final |
 
-## Tests
-
-Automated, in each service's `src/test`: they start the real service on a random port with an in-memory database and call it over HTTP.
-
-```bash
-mvn test
-```
-
-Postman: import `postman/rh-soa-recrutement.postman_collection.json`, start both services (with `DEBUG_ENDPOINTS=true` for the two 500 requests), then run the whole collection with the Collection Runner, in order. It covers 200, 201, 204, 400, 404, 405, 409 and 500. The SOAP folder is filled in by Person B once the WSDL is fixed.
-
-To run it from a terminal: `npx newman run postman/rh-soa-recrutement.postman_collection.json`.
-
-## Failure demo
-
-1. Stop `candidature-service`.
-2. `POST /entretiens` on entretien-service answers `503 SERVICE_CANDIDATURE_INDISPONIBLE`, with nothing saved.
-3. Start it again and repeat: `201`.
-
-The provisioning failure (SOAP fault, then compensation) is demonstrated through `onboarding-orchestrator`.
-
-## Working together
-
-- Make changes on a branch and open a pull request to `main`; coordinate edits to shared configuration and documentation.
-- The root `pom.xml` aggregates only the two Java 17 REST services. The SOAP, notification, and onboarding projects are built separately as described above.
-- Before merging, require both GitHub Actions checks (REST and standalone services) to pass. Configure them as required status checks in the repository's branch protection settings to enforce this.
-- Test on both Ubuntu (Eclipse) and Windows (VS Code) now and then. `.gitattributes` keeps line endings consistent.
-
-<!-- Person B: add your services' build, run, URLs and sample requests below this line. -->
+**Avant la remise :** remplacer Personne A/B par les noms des membres et décrire la contribution effective de chacun.
