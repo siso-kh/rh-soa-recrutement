@@ -18,9 +18,15 @@ public class AccesMaterielServiceImpl implements AccesMaterielService {
 
     @Override
     public String creerAcces(String candidatureId, String emailPro, String role) {
-        String accesId = "ACC-" + UUID.randomUUID().toString().substring(0, 8);
-        accesActifs.put(candidatureId, accesId + ":" + emailPro + ":" + role);
-        return accesId;
+        String proposed = "ACC-" + UUID.randomUUID().toString().substring(0, 8)
+            + ":" + emailPro + ":" + role;
+        String existing = accesActifs.putIfAbsent(candidatureId, proposed);
+        String record = existing == null ? proposed : existing;
+        String[] fields = record.split(":", 3);
+        if (!fields[1].equals(emailPro) || !fields[2].equals(role)) {
+            throw new IllegalStateException("Un accès existe déjà avec des paramètres différents pour cette candidature");
+        }
+        return fields[0];
     }
 
     @Override
@@ -32,9 +38,14 @@ public class AccesMaterielServiceImpl implements AccesMaterielService {
                 "Materiel indisponible pour candidatureId=" + candidatureId
             );
         }
-        String matId = "MAT-" + UUID.randomUUID().toString().substring(0, 8);
-        materielAttribue.put(candidatureId, matId + ":" + typeMateriel);
-        return matId;
+        String proposed = "MAT-" + UUID.randomUUID().toString().substring(0, 8) + ":" + typeMateriel;
+        String existing = materielAttribue.putIfAbsent(candidatureId, proposed);
+        String record = existing == null ? proposed : existing;
+        String[] fields = record.split(":", 2);
+        if (!fields[1].equals(typeMateriel)) {
+            throw new IllegalStateException("Un matériel différent est déjà attribué pour cette candidature");
+        }
+        return fields[0];
     }
 
     @Override

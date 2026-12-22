@@ -1,0 +1,13 @@
+flowchart LR
+  HR[RH / Recruteur] --> JSP[Frontend JSP<br/>Tomcat 10.1]
+  JSP -->|HTTP JSON| CAND[candidature-service<br/>REST :8081]
+  JSP -->|HTTP JSON| ENT[entretien-service<br/>REST :8082]
+  ENT -->|REST validation candidature| CAND
+  CAND --> CDB[(H2 candidature DB)]
+  ENT --> EDB[(H2 entretien DB)]
+  JSP -->|HTTP onboarding| ORCH[onboarding-orchestrator<br/>Saga REST :8084]
+  ORCH -->|SOAP 1.1 / WSDL| SOAP[acces-materiel-service<br/>Legacy :8083]
+  SOAP -->|Compte + matériel simulés| IT[(Mémoire service)]
+  ORCH --> SDB[(H2 saga DB)]
+  ORCH -->|événement métier local| NOTIF[notification-service<br/>Consumer simulé]
+  NOTIF --> MAIL[Journal / e-mail simulé]

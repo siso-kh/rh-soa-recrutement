@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:tns="http://rh.essths.tn/soap/acces-materiel" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://rh.essths.tn/soap/acces-materiel">
+  <xs:element name="MaterielIndisponibleFault" type="tns:MaterielIndisponibleFault"/>
+  <xs:element name="attribuerMateriel" type="tns:attribuerMateriel"/>
+  <xs:element name="attribuerMaterielResponse" type="tns:attribuerMaterielResponse"/>
+  <xs:element name="creerAcces" type="tns:creerAcces"/>
+  <xs:element name="creerAccesResponse" type="tns:creerAccesResponse"/>
+  <xs:element name="revoquerAcces" type="tns:revoquerAcces"/>
+  <xs:element name="revoquerAccesResponse" type="tns:revoquerAccesResponse"/>
+  <xs:complexType name="creerAcces">
+    <xs:sequence>
+      <xs:element name="candidatureId" type="xs:string" minOccurs="0"/>
+      <xs:element name="emailPro" type="xs:string" minOccurs="0"/>
+      <xs:element name="role" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="creerAccesResponse">
+    <xs:sequence>
+      <xs:element name="return" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="attribuerMateriel">
+    <xs:sequence>
+      <xs:element name="candidatureId" type="xs:string" minOccurs="0"/>
+      <xs:element name="typeMateriel" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="attribuerMaterielResponse">
+    <xs:sequence>
+      <xs:element name="return" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="MaterielIndisponibleFault">
+    <xs:sequence>
+      <xs:element name="message" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="revoquerAcces">
+    <xs:sequence>
+      <xs:element name="accesId" type="xs:string" minOccurs="0"/>
+      <xs:element name="motif" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="revoquerAccesResponse">
+    <xs:sequence>
+      <xs:element name="return" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

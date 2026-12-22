@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<definitions xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd" xmlns:wsp="http://www.w3.org/ns/ws-policy" xmlns:wsp1_2="http://schemas.xmlsoap.org/ws/2004/09/policy" xmlns:wsam="http://www.w3.org/2007/05/addressing/metadata" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:tns="http://rh.essths.tn/soap/acces-materiel" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns="http://schemas.xmlsoap.org/wsdl/" targetNamespace="http://rh.essths.tn/soap/acces-materiel" name="AccesMaterielService">
+  <types>
+    <xsd:schema>
+      <xsd:import namespace="http://rh.essths.tn/soap/acces-materiel" schemaLocation="acces-materiel.xsd"/>
+    </xsd:schema>
+  </types>
+  <message name="attribuerMateriel">
+    <part name="parameters" element="tns:attribuerMateriel"/>
+  </message>
+  <message name="attribuerMaterielResponse">
+    <part name="parameters" element="tns:attribuerMaterielResponse"/>
+  </message>
+  <message name="MaterielIndisponibleFault">
+    <part name="fault" element="tns:MaterielIndisponibleFault"/>
+  </message>
+  <message name="creerAcces">
+    <part name="parameters" element="tns:creerAcces"/>
+  </message>
+  <message name="creerAccesResponse">
+    <part name="parameters" element="tns:creerAccesResponse"/>
+  </message>
+  <message name="revoquerAcces">
+    <part name="parameters" element="tns:revoquerAcces"/>
+  </message>
+  <message name="revoquerAccesResponse">
+    <part name="parameters" element="tns:revoquerAccesResponse"/>
+  </message>
+  <portType name="AccesMaterielPortType">
+    <operation name="attribuerMateriel">
+      <input wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/attribuerMaterielRequest" message="tns:attribuerMateriel"/>
+      <output wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/attribuerMaterielResponse" message="tns:attribuerMaterielResponse"/>
+      <fault message="tns:MaterielIndisponibleFault" name="MaterielIndisponibleFault" wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/attribuerMateriel/Fault/MaterielIndisponibleFault"/>
+    </operation>
+    <operation name="creerAcces">
+      <input wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/creerAccesRequest" message="tns:creerAcces"/>
+      <output wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/creerAccesResponse" message="tns:creerAccesResponse"/>
+    </operation>
+    <operation name="revoquerAcces">
+      <input wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/revoquerAccesRequest" message="tns:revoquerAcces"/>
+      <output wsam:Action="http://rh.essths.tn/soap/acces-materiel/AccesMaterielPortType/revoquerAccesResponse" message="tns:revoquerAccesResponse"/>
+    </operation>
+  </portType>
+  <binding name="AccesMaterielPortBinding" type="tns:AccesMaterielPortType">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+    <operation name="attribuerMateriel">
+      <soap:operation soapAction=""/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+      <fault name="MaterielIndisponibleFault">
+        <soap:fault name="MaterielIndisponibleFault" use="literal"/>
+      </fault>
+    </operation>
+    <operation name="creerAcces">
+      <soap:operation soapAction=""/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+    <operation name="revoquerAcces">
+      <soap:operation soapAction=""/>
+      <input>
+        <soap:body use="literal"/>
+      </input>
+      <output>
+        <soap:body use="literal"/>
+      </output>
+    </operation>
+  </binding>
+  <service name="AccesMaterielService">
+    <port name="AccesMaterielPort" binding="tns:AccesMaterielPortBinding">
+      <soap:address location="http://localhost:8083/ws/acces-materiel"/>
+    </port>
+  </service>
+</definitions>

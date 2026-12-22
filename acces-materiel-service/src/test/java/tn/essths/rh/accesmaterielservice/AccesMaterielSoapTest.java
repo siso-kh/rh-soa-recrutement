@@ -65,6 +65,23 @@ public class AccesMaterielSoapTest {
     }
 
     @Test
+    public void repeatedProvisioningRequestsAreIdempotentForSamePayload() throws Exception {
+        String request = "<acc:creerAcces><candidatureId>AUTO-RETRY</candidatureId><emailPro>retry@rh.tn</emailPro><role>DEV</role></acc:creerAcces>";
+        SoapResult first = postSoap(request);
+        SoapResult second = postSoap(request);
+        assertEquals(200, first.status);
+        assertEquals(200, second.status);
+        assertEquals(extractBetween(first.body, "<return>", "</return>"),
+                     extractBetween(second.body, "<return>", "</return>"));
+
+        String equipment = "<acc:attribuerMateriel><candidatureId>AUTO-RETRY</candidatureId><typeMateriel>PC-PORTABLE</typeMateriel></acc:attribuerMateriel>";
+        SoapResult assigned1 = postSoap(equipment);
+        SoapResult assigned2 = postSoap(equipment);
+        assertEquals(extractBetween(assigned1.body, "<return>", "</return>"),
+                     extractBetween(assigned2.body, "<return>", "</return>"));
+    }
+
+    @Test
     public void ruptureTriggersSoapFault() throws Exception {
         SoapResult fault = postSoap(
             "<acc:attribuerMateriel><candidatureId>AUTO-2</candidatureId><typeMateriel>RUPTURE</typeMateriel></acc:attribuerMateriel>"
