@@ -43,19 +43,5 @@
   </section>
   <p class="footer">Portail pédagogique. Les services utilisent des bases H2 locales ; le provisioning SOAP est simulé et les notifications sont journalisées.</p>
 </main>
-<script>
-const api=(service,path,method='GET',body=null)=>fetch(`api.jsp?service=${service}&path=${encodeURIComponent(path)}`,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined}).then(async r=>{const t=await r.text();let d;try{d=t?JSON.parse(t):null}catch{d=t}if(!r.ok)throw new Error(typeof d==='string'?d:(d?.message||d?.error||`HTTP ${r.status}`));return d});
-const formData=f=>Object.fromEntries(new FormData(f).entries());
-const show=(id,value)=>document.getElementById(id).textContent=typeof value==='string'?value:JSON.stringify(value,null,2);
-const submit=(id,fn)=>document.getElementById(id).addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;try{const v=await fn(formData(e.target));show(id.replace('Form','Result'),v);await loadAll()}catch(err){show(id.replace('Form','Result'),`Erreur : ${err.message}`)}finally{b.disabled=false}});
-submit('offerForm',d=>api('candidature','/offres','POST',d));
-submit('candidateForm',d=>{d.offreId=Number(d.offreId);return api('candidature','/candidatures','POST',d)});
-submit('interviewForm',d=>{d.candidatureId=Number(d.candidatureId);d.intervieweurId=Number(d.intervieweurId);d.dureeMinutes=Number(d.dureeMinutes);d.dateHeure=d.dateHeure.length===16?d.dateHeure+':00':d.dateHeure;return api('entretien','/entretiens','POST',d)});
-submit('decisionForm',async d=>{const id=d.id;await api('entretien',`/entretiens/${id}/feedback`,'POST',{note:Number(d.note),feedback:d.feedback});return api('entretien',`/entretiens/${id}/decision`,'POST',{decision:d.decision,commentaire:d.commentaire})});
-submit('onboardingForm',d=>api('onboarding','/onboard','POST',d));
-function table(items,cols){if(!Array.isArray(items)||!items.length)return '<p class="result">Aucune donnée</p>';return `<table><thead><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${items.map(x=>`<tr>${cols.map(c=>`<td>${String(x[c[0]]??'—').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
-async function loadAll(){const [offers,candidates,interviews]=await Promise.all([api('candidature','/offres'),api('candidature','/candidatures'),api('entretien','/entretiens')]);document.getElementById('offers').innerHTML=table(offers,[['id','ID'],['titre','Titre'],['departement','Département'],['statut','Statut']]);document.getElementById('candidates').innerHTML=table(candidates,[['id','ID'],['prenom','Prénom'],['nom','Nom'],['email','E-mail'],['statut','Statut']]);document.getElementById('interviews').innerHTML=table(interviews,[['id','ID'],['candidatureId','Candidature'],['intervieweurNom','Intervieweur'],['dateHeure','Date'],['decision','Décision']]);}
-async function health(){const checks=[['Candidatures',()=>api('candidature','/offres')],['Entretiens',()=>api('entretien','/intervieweurs')],['Onboarding',()=>api('onboarding','/health')]];const results=await Promise.all(checks.map(async([n,f])=>{try{await f();return n+': OK'}catch{return n+': indisponible'}}));document.getElementById('health').textContent=results.join(' · ')}
-document.getElementById('reload').onclick=loadAll;document.getElementById('refresh').onclick=loadAll;loadAll().catch(e=>{document.getElementById('offers').textContent=e.message});health();
-</script>
+<script src="app.js"></script>
 </body></html>
