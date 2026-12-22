@@ -1,0 +1,2 @@
+<%@ page pageEncoding="UTF-8" %><!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TalentRH</title><link rel="stylesheet" href="app.css"></head>
+<body><header><a class="brand" href="index.jsp">TalentRH</a><nav><a href="index.jsp">Accueil</a><a href="offres.jsp">Offres</a><a href="candidatures.jsp">Candidatures</a><a href="entretiens.jsp">Entretiens</a><a href="integration.jsp">Intégration</a></nav></header><main>

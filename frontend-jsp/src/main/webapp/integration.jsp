@@ -1,0 +1,5 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %><%@ include file="WEB-INF/head.jspf" %>
+<h1>Intégration</h1><p class="sub">Accès et matériel pour les candidats retenus.</p>
+<div class="layout"><section class="box"><form id="onboardingForm"><label>Candidat retenu<select name="candidatureId" required></select></label><label>E-mail professionnel<input name="emailPro" type="email" required></label><label>Rôle<input name="role" required placeholder="DEVELOPPEUR"></label><label>Matériel<select name="typeMateriel"><option>PC-PORTABLE</option><option>POSTE-FIXE</option><option>ECRAN</option><option>RUPTURE (test compensation)</option></select></label><button>Lancer l’intégration</button></form><pre id="onboardingResult"></pre></section>
+<aside class="box"><h2>Avant de lancer</h2><p>Une décision « Embaucher » doit être enregistrée. Si la compensation échoue, le dossier reste en EMBAUCHE_EN_COURS et demande une intervention manuelle.</p></aside></div>
+<%@ include file="WEB-INF/foot.jspf" %>

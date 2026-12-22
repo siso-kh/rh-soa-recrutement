@@ -1,0 +1,5 @@
+<%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %><%@ include file="WEB-INF/head.jspf" %>
+<h1>Candidatures</h1>
+<div class="layout"><section class="box"><div class="filters"><input id="q" type="search" placeholder="Rechercher un nom, un poste, un e-mail" aria-label="Rechercher"><select id="st" aria-label="Statut"><option value="">Tous les statuts</option><option>EN_ATTENTE</option><option>ENTRETIEN_PLANIFIE</option><option>EMBAUCHE_EN_COURS</option><option>CONFIRMEE</option><option>REFUSEE</option><option>ANNULEE</option></select></div><div id="candidates"></div></section>
+<aside class="box"><h2>Nouvelle candidature</h2><form id="candidateForm"><label>Offre<select name="offreId" required></select></label><label>Prénom<input name="prenom" required></label><label>Nom<input name="nom" required></label><label>E-mail<input name="email" type="email" required></label><label>Téléphone<input name="telephone" type="tel"></label><label>Lien du CV<input name="cvUrl" type="url"></label><label>Message<textarea name="message"></textarea></label><button>Enregistrer</button></form></aside></div>
+<%@ include file="WEB-INF/foot.jspf" %>
