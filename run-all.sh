@@ -9,6 +9,12 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 BASE="${PORT_BASE:-8081}"
+# Auto-fallback if the requested base port is already in use (e.g. 8081 taken by another app on this machine).
+if (echo > /dev/tcp/localhost/${BASE}) 2>/dev/null; then
+  echo "Port ${BASE} is already in use. Falling back to 18081."
+  echo "(Set PORT_BASE=... to choose another base port.)"
+  BASE=18081
+fi
 P_CAND="$BASE"
 P_ENTR="$((BASE+1))"
 P_SOAP="$((BASE+2))"
@@ -81,13 +87,24 @@ CANDIDATURE_SERVICE_URL="${CAND_URL}" ENTRETIEN_SERVICE_URL="${ENTR_URL}" ACCES_
 PIDS+=($!)
 
 echo "Waiting for backends to be ready..."
+READY=0
 for i in $(seq 1 30); do
   if curl -sf "${CAND_URL}/health" >/dev/null 2>&1 && curl -sf "${ENTR_URL}/health" >/dev/null 2>&1 && \
      curl -sf "${SOAP_URL}?wsdl" >/dev/null 2>&1 && curl -sf "${ORCH_URL}/health" >/dev/null 2>&1; then
+    READY=1
     break
   fi
   sleep 1
 done
+
+if [ "$READY" != "1" ]; then
+  echo ""
+  echo "ERROR: backends did not become ready. Logs:"
+  for f in /tmp/rh-candidature.log /tmp/rh-entretien.log /tmp/rh-soap.log /tmp/rh-onboarding.log; do
+    echo "--- $f ---"; tail -5 "$f" 2>/dev/null
+  done
+  exit 1
+fi
 
 echo "Starting Tomcat on 8080..."
 CANDIDATURE_SERVICE_URL="${CAND_URL}" ENTRETIEN_SERVICE_URL="${ENTR_URL}" ONBOARDING_SERVICE_URL="${ORCH_URL}" \
@@ -103,6 +120,9 @@ echo "  Entretien   : ${ENTR_URL}"
 echo "  SOAP WSDL   : ${SOAP_URL}?wsdl"
 echo "  Onboarding  : ${ORCH_URL}"
 echo "  Logs        : /tmp/rh-*.log"
+if [ "$BASE" != "8081" ]; then
+  echo "  Postman: set candidatureUrl=${CAND_URL}, entretienUrl=${ENTR_URL}, soapUrl=${SOAP_URL}, onboardingUrl=${ORCH_URL}"
+fi
 echo "  Ctrl+C pour tout arreter"
 echo "=============================================="
 
