@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 # Master setup: build (if needed) and start all RH SOA services + the web front.
+
+# Clean up stale instances from previous runs of this script.
+pkill -f "catalina.sh run" 2>/dev/null || true
+pkill -f "org.apache.catalina.startup.Bootstrap" 2>/dev/null || true
+for jar in candidature-service.jar entretien-service.jar acces-materiel-service.jar onboarding-orchestrator.jar; do
+  pkill -f "$jar" 2>/dev/null || true
+done
+sleep 2
 # Usage: ./run-all.sh            (default ports 8081..8084)
 #        PORT_BASE=18081 ./run-all.sh   (avoid a busy port 8081)
 #        DEBUG_ENDPOINTS=true ./run-all.sh  (enable /debug/erreur routes)
@@ -62,6 +70,10 @@ cleanup() {
   echo "Stopping services..."
   for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null || true; done
   "$TOMCAT_HOME/bin/catalina.sh" stop >/dev/null 2>&1 || true
+  pkill -f "org.apache.catalina.startup.Bootstrap" 2>/dev/null || true
+  for jar in candidature-service.jar entretien-service.jar acces-materiel-service.jar onboarding-orchestrator.jar; do
+    pkill -f "$jar" 2>/dev/null || true
+  done
   wait 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
@@ -111,10 +123,31 @@ if [ "$READY" != "1" ]; then
   exit 1
 fi
 
+# Wait for port 8080 to be free (previous Tomcat may still be shutting down).
+for i in $(seq 1 20); do
+  if ! (echo > /dev/tcp/localhost/8080) 2>/dev/null; then break; fi
+  sleep 1
+done
+if (echo > /dev/tcp/localhost/8080) 2>/dev/null; then
+  echo "ERROR: port 8080 is still in use. Free it and retry."
+  exit 1
+fi
+
 echo "Starting Tomcat on 8080..."
 CANDIDATURE_SERVICE_URL="${CAND_URL}" ENTRETIEN_SERVICE_URL="${ENTR_URL}" ONBOARDING_SERVICE_URL="${ORCH_URL}" \
   "$TOMCAT_HOME/bin/catalina.sh" run >/tmp/rh-tomcat.log 2>&1 &
 PIDS+=($!)
+
+# Wait for the front to be reachable.
+for i in $(seq 1 30); do
+  if curl -sf http://localhost:8080/rh-portal/ >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+if ! curl -sf http://localhost:8080/rh-portal/ >/dev/null 2>&1; then
+  echo "ERROR: front not reachable on 8080. Check /tmp/rh-tomcat.log"
+  tail -10 /tmp/rh-tomcat.log
+  exit 1
+fi
 
 echo ""
 echo "=============================================="
