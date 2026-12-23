@@ -9,6 +9,11 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
 
 BASE="${PORT_BASE:-8081}"
+# Refuse to start a second instance if services are already running on the target ports.
+if curl -sf "http://localhost:${BASE}/health" >/dev/null 2>&1; then
+  echo "Services already running on port ${BASE}. Stop the previous instance first (Ctrl+C)."
+  exit 0
+fi
 # Auto-fallback if the requested base port is already in use (e.g. 8081 taken by another app on this machine).
 if (echo > /dev/tcp/localhost/${BASE}) 2>/dev/null; then
   echo "Port ${BASE} is already in use. Falling back to 18081."
