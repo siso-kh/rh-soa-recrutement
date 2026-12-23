@@ -116,10 +116,13 @@ Test de compensation (stock simulé indisponible) : utiliser `"typeMateriel":"RU
 - WSDL/XSD : [`contracts/acces-materiel.wsdl`](contracts/acces-materiel.wsdl), [`contracts/acces-materiel.xsd`](contracts/acces-materiel.xsd)
 - Collection Postman : [`postman/rh-soa-recrutement.postman_collection.json`](postman/rh-soa-recrutement.postman_collection.json)
 
-Importer la collection dans Postman après avoir démarré les services concernés. Newman :
+Importer la collection dans Postman après avoir démarré les services concernés. Si le port 8081 est déjà occupé sur votre machine (cas de ce poste), les services tournent sur 18081–18084 : importer aussi `postman/rh-soa-recrutement.local.postman_environment.json` et le sélectionner, ou mettre à jour les variables `candidatureUrl`, `entretienUrl`, `soapUrl`, `onboardingUrl` de la collection. Newman :
 
 ```bash
+# ports standards (8081-8084)
 npx newman run postman/rh-soa-recrutement.postman_collection.json
+# ports de repli (8081 occupé)
+npx newman run postman/rh-soa-recrutement.postman_collection.json -e postman/rh-soa-recrutement.local.postman_environment.json
 ```
 
 Les endpoints REST retournent du JSON et utilisent notamment 200, 201, 204, 400, 404, 405, 409 et 5xx selon les cas. Le détail des routes et des transitions de statut est décrit dans le contrat REST.
