@@ -55,6 +55,14 @@ java -jar acces-materiel-service/target/acces-materiel-service.jar
 java -jar onboarding-orchestrator/target/onboarding-orchestrator.jar
 ```
 
+Ou lancer tout en une commande (build si nécessaire, services + portail Tomcat) :
+
+```bash
+./run-all.sh
+```
+
+`PORT_BASE=18081 ./run-all.sh` permet d'éviter un port 8081 occupé; `DEBUG_ENDPOINTS=true ./run-all.sh` active les routes `/debug/erreur`.
+
 Ordre recommandé : candidature, entretien, SOAP, puis orchestrateur. `notification-service` est une bibliothèque de consommation d’événements appelée par l’orchestrateur (pas un serveur autonome à maintenir en écoute). Les valeurs par défaut sont les ports 8081 à 8084. Le service SOAP publie son WSDL sur `http://localhost:8083/ws/acces-materiel?wsdl`; l’orchestrateur expose `GET http://localhost:8084/health` et `POST http://localhost:8084/onboard`.
 
 ### Configuration
