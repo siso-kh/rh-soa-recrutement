@@ -1,1 +1,1 @@
-<%@ page pageEncoding="UTF-8" %><p id="toast" role="status"></p></main><script src="app.js"></script></body></html>
+<footer class="site-footer"><span>TalentRH <span class="footer-dot">•</span> Gestion des talents</span><span>Recruter avec clarté. Accueillir avec soin.</span></footer><p id="toast" class="toast" role="status" aria-live="polite"></p></main><script src="app.js"></script></body></html>
