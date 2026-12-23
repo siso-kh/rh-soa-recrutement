@@ -2409,26 +2409,50 @@
     },
     {
       "name": "onboarding-orchestrator (REST + Saga)",
+      "description": "Orchestrateur de l'integration. Demarre un onboarding uniquement si une decision EMBAUCHER existe pour la candidature. Retourne COMPLETED (201) ou COMPENSATED/FAILED (200).",
       "item": [
         {
-          "name": "Health",
+          "name": "Health -> 200",
           "request": {
             "method": "GET",
             "header": [],
-            "url": {
-              "raw": "{{onboardingUrl}}/health",
-              "host": [
-                "{{onboardingUrl}}"
-              ],
-              "path": [
-                "health"
-              ]
-            }
+            "url": "{{onboardingUrl}}/health"
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('UP', () => pm.expect(pm.response.json().status).to.eql('UP'));",
+                  "pm.test('service', () => pm.expect(pm.response.json().service).to.eql('onboarding-orchestrator'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Start onboarding (approved candidature)",
+          "name": "Methode non autorisee (GET /onboard) -> 405",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{onboardingUrl}}/onboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Requete invalide (champs manquants) -> 400",
           "request": {
             "method": "POST",
             "header": [
@@ -2437,29 +2461,269 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{onboardingUrl}}/onboard",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidatureId\": \"1\",\n  \"emailPro\": \"prenom.nom@entreprise.tn\",\n  \"role\": \"DEVELOPPEUR\",\n  \"typeMateriel\": \"PC-PORTABLE\"\n}",
+              "raw": "{\"candidatureId\":\"1\"}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "url": {
-              "raw": "{{onboardingUrl}}/onboard",
-              "host": [
-                "{{onboardingUrl}}"
-              ],
-              "path": [
-                "onboard"
-              ]
             }
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 400', () => pm.response.to.have.status(400));",
+                  "pm.test('code = REQUETE_INVALIDE', () => pm.expect(pm.response.json().code).to.eql('REQUETE_INVALIDE'));"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "Start onboarding (force material fault / compensation demo)",
+          "name": "Preparation (offre + candidature + entretien EMBAUCHER)",
+          "item": [
+            {
+              "name": "Creer une offre",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Dev onboarding\",\n  \"departement\": \"IT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbOffreId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer une candidature",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{onbOffreId}},\n  \"nom\": \"Onb\",\n  \"prenom\": \"Test\",\n  \"email\": \"{{onbEmail}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('onbEmail', 'onb.' + Date.now() + '@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbCandidatureId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer un intervieweur",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/intervieweurs",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"RH\",\n  \"prenom\": \"Test\",\n  \"email\": \"{{onbIvEmail}}\",\n  \"poste\": \"RH\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('onbIvEmail', 'iv.' + Date.now() + '@entreprise.tn');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbIntervieweurId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Planifier un entretien",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{onbCandidatureId}},\n  \"intervieweurId\": {{onbIntervieweurId}},\n  \"dateHeure\": \"{{onbDate}}\",\n  \"dureeMinutes\": 45,\n  \"lieu\": \"Salle\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const pad = n => String(n).padStart(2,'0');",
+                      "const d = new Date(Date.now() + 2*24*3600*1000);",
+                      "const day = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());",
+                      "pm.collectionVariables.set('onbDate', day+'T10:00:00');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbEntretienId', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Feedback",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{onbEntretienId}}/feedback",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": 5,\n  \"feedback\": \"ok\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision EMBAUCHER",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{onbEntretienId}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"EMBAUCHER\",\n  \"commentaire\": \"ok\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Onboarding reussi (PC-PORTABLE) -> 201 COMPLETED",
           "request": {
             "method": "POST",
             "header": [
@@ -2468,26 +2732,342 @@
                 "value": "application/json"
               }
             ],
+            "url": "{{onboardingUrl}}/onboard",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"candidatureId\": \"1\",\n  \"emailPro\": \"prenom.nom@entreprise.tn\",\n  \"role\": \"DEVELOPPEUR\",\n  \"typeMateriel\": \"RUPTURE\"\n}",
+              "raw": "{\n  \"candidatureId\": \"{{onbCandidatureId}}\",\n  \"emailPro\": \"prenom.nom@entreprise.tn\",\n  \"role\": \"DEVELOPPEUR\",\n  \"typeMateriel\": \"PC-PORTABLE\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
                 }
               }
-            },
-            "url": {
-              "raw": "{{onboardingUrl}}/onboard",
-              "host": [
-                "{{onboardingUrl}}"
-              ],
-              "path": [
-                "onboard"
-              ]
             }
           },
-          "response": []
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                  "pm.test('COMPLETED', () => pm.expect(pm.response.json().status).to.eql('COMPLETED'));",
+                  "pm.test('accesId ACC-', () => pm.expect(pm.response.json().accesId).to.match(/^ACC-/));",
+                  "pm.test('materielId MAT-', () => pm.expect(pm.response.json().materielId).to.match(/^MAT-/));",
+                  "pm.test('pas d erreur', () => pm.expect(pm.response.json().lastError).to.be.null);",
+                  "pm.test('pas d intervention manuelle', () => pm.expect(pm.response.json().manualInterventionRequired).to.eql(false));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Embauche non validee (pas de decision) -> 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{onboardingUrl}}/onboard",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidatureId\": \"999999\",\n  \"emailPro\": \"x@y.tn\",\n  \"role\": \"DEV\",\n  \"typeMateriel\": \"PC-PORTABLE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 409', () => pm.response.to.have.status(409));",
+                  "pm.test('code = EMBAUCHE_NON_VALIDEE', () => pm.expect(pm.response.json().code).to.eql('EMBAUCHE_NON_VALIDEE'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preparation compensation (candidature EMBAUCHER)",
+          "item": [
+            {
+              "name": "Creer une offre 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/offres",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"titre\": \"Dev onboarding 2\",\n  \"departement\": \"IT\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbOffreId2', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer une candidature 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{candidatureUrl}}/candidatures",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"offreId\": {{onbOffreId2}},\n  \"nom\": \"Onb2\",\n  \"prenom\": \"Test\",\n  \"email\": \"{{onbEmail2}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('onbEmail2', 'onb2.' + Date.now() + '@example.com');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbCandidatureId2', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Creer un intervieweur 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/intervieweurs",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nom\": \"RH2\",\n  \"prenom\": \"Test\",\n  \"email\": \"{{onbIvEmail2}}\",\n  \"poste\": \"RH\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('onbIvEmail2', 'iv2.' + Date.now() + '@entreprise.tn');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbIntervieweurId2', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Planifier un entretien 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"candidatureId\": {{onbCandidatureId2}},\n  \"intervieweurId\": {{onbIntervieweurId2}},\n  \"dateHeure\": \"{{onbDate2}}\",\n  \"dureeMinutes\": 45,\n  \"lieu\": \"Salle\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const pad = n => String(n).padStart(2,'0');",
+                      "const d = new Date(Date.now() + 2*24*3600*1000);",
+                      "const day = d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());",
+                      "pm.collectionVariables.set('onbDate2', day+'T11:00:00');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 201', () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set('onbEntretienId2', pm.response.json().id);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Feedback 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{onbEntretienId2}}/feedback",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"note\": 4,\n  \"feedback\": \"ok\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Decision EMBAUCHER 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{entretienUrl}}/entretiens/{{onbEntretienId2}}/decision",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"EMBAUCHER\",\n  \"commentaire\": \"ok\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Statut 200', () => pm.response.to.have.status(200));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Onboarding avec rupture (compensation) -> 200 COMPENSATED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{onboardingUrl}}/onboard",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"candidatureId\": \"{{onbCandidatureId2}}\",\n  \"emailPro\": \"prenom.nom@entreprise.tn\",\n  \"role\": \"DEVELOPPEUR\",\n  \"typeMateriel\": \"RUPTURE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Statut 200', () => pm.response.to.have.status(200));",
+                  "pm.test('COMPENSATED', () => pm.expect(pm.response.json().status).to.eql('COMPENSATED'));",
+                  "pm.test('accesId ACC-', () => pm.expect(pm.response.json().accesId).to.match(/^ACC-/));",
+                  "pm.test('materielId null', () => pm.expect(pm.response.json().materielId).to.be.null);",
+                  "pm.test('lastError present', () => pm.expect(pm.response.json().lastError).to.be.a('string'));",
+                  "pm.test('pas d intervention manuelle', () => pm.expect(pm.response.json().manualInterventionRequired).to.eql(false));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
