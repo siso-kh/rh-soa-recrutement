@@ -69,6 +69,12 @@ echo "Starting acces-materiel-service (SOAP) on ${P_SOAP}..."
 java -DPORT="${P_SOAP}" -jar acces-materiel-service/target/acces-materiel-service.jar >/tmp/rh-soap.log 2>&1 &
 PIDS+=($!)
 
+# wait for SOAP WSDL before starting the orchestrator (it parses the WSDL at startup)
+for i in $(seq 1 20); do
+  if curl -sf "${SOAP_URL}?wsdl" >/dev/null 2>&1; then break; fi
+  sleep 1
+done
+
 echo "Starting onboarding-orchestrator on ${P_ORCH}..."
 CANDIDATURE_SERVICE_URL="${CAND_URL}" ENTRETIEN_SERVICE_URL="${ENTR_URL}" ACCES_MATERIEL_WSDL="${SOAP_URL}?wsdl" \
   java -DPORT="${P_ORCH}" -jar onboarding-orchestrator/target/onboarding-orchestrator.jar >/tmp/rh-onboarding.log 2>&1 &
@@ -77,7 +83,7 @@ PIDS+=($!)
 echo "Waiting for backends to be ready..."
 for i in $(seq 1 30); do
   if curl -sf "${CAND_URL}/health" >/dev/null 2>&1 && curl -sf "${ENTR_URL}/health" >/dev/null 2>&1 && \
-     curl -sf "${ORCH_URL}/health" >/dev/null 2>&1; then
+     curl -sf "${SOAP_URL}?wsdl" >/dev/null 2>&1 && curl -sf "${ORCH_URL}/health" >/dev/null 2>&1; then
     break
   fi
   sleep 1
