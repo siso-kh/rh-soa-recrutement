@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "29e36cad-3652-5230-99fc-fb08c50c2ea6",
     "name": "RH SOA - Recrutement et integration",
-    "description": "candidature-service (8081), entretien-service (8082) et acces-materiel-service SOAP (8083).\nLancer les deux services, puis le Collection Runner dans l'ordre. Les requetes 500 demandent DEBUG_ENDPOINTS=true.",
+    "description": "candidature-service (8081), entretien-service (8082), acces-materiel-service SOAP (8083), onboarding-orchestrator (8084).\nnotification-service est une bibliotheque appelee par l'orchestrateur pendant la saga (pas de serveur HTTP) : les sagas COMPLETED/COMPENSATED la declenchent (EMAIL SENT / ROLLBACK ALERT dans les logs onboarding).\nLancer les services, puis le Collection Runner dans l'ordre. Les requetes 500 demandent DEBUG_ENDPOINTS=true.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -45,6 +45,33 @@
                   "pm.test('Statut 200', () => pm.response.to.have.status(200));",
                   "pm.test('UP', () => pm.expect(pm.response.json().status).to.eql('UP'));"
                 ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "onboarding-orchestrator /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{onboardingUrl}}/health",
+              "host": [
+                "{{onboardingUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));"
+                ],
+                "type": "text/javascript"
               }
             }
           ]
