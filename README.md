@@ -51,8 +51,8 @@ Lancer chaque commande dans un terminal séparé, depuis la racine du dépôt. A
 ```bash
 java -jar src/candidature-service/target/candidature-service.jar
 java -jar src/entretien-service/target/entretien-service.jar
-java -jar acces-materiel-service/target/acces-materiel-service.jar
-java -jar onboarding-orchestrator/target/onboarding-orchestrator.jar
+java -jar src/acces-materiel-service/target/acces-materiel-service.jar
+java -jar src/onboarding-orchestrator/target/onboarding-orchestrator.jar
 ```
 
 Ordre recommandé : candidature, entretien, SOAP, puis orchestrateur. `notification-service` est une bibliothèque de consommation d’événements appelée par l’orchestrateur (pas un serveur autonome à maintenir en écoute). Les valeurs par défaut sont les ports 8081 à 8084. Le service SOAP publie son WSDL sur `http://localhost:8083/ws/acces-materiel?wsdl`; l’orchestrateur expose `GET http://localhost:8084/health` et `POST http://localhost:8084/onboard`.
