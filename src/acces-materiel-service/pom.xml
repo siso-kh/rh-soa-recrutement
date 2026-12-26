@@ -8,14 +8,24 @@
     <groupId>tn.essths.rh</groupId>
     <artifactId>rh-soa-recrutement</artifactId>
     <version>1.0.0</version>
-    <relativePath>../pom.xml</relativePath>
+    <relativePath>../../pom.xml</relativePath>
   </parent>
 
-  <artifactId>notification-service</artifactId>
+  <artifactId>acces-materiel-service</artifactId>
   <version>0.1.0-SNAPSHOT</version>
-  <name>notification-service (event consumer)</name>
+  <name>acces-materiel-service (SOAP, legacy)</name>
+
+  <properties>
+    <!-- The JDK stopped shipping JAX-WS (javax.xml.ws, javax.jws) in Java 11, so the runtime is a dependency now. -->
+    <jaxws.version>2.3.7</jaxws.version>
+  </properties>
 
   <dependencies>
+    <dependency>
+      <groupId>com.sun.xml.ws</groupId>
+      <artifactId>jaxws-rt</artifactId>
+      <version>${jaxws.version}</version>
+    </dependency>
     <dependency>
       <groupId>junit</groupId>
       <artifactId>junit</artifactId>
@@ -25,9 +35,9 @@
   </dependencies>
 
   <build>
-    <finalName>notification-service</finalName>
+    <finalName>acces-materiel-service</finalName>
     <plugins>
-      <!-- Runnable jar: java -jar target/notification-service.jar (dependencies are copied to target/lib) -->
+      <!-- Runnable jar: java -jar target/acces-materiel-service.jar (dependencies are copied to target/lib) -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
@@ -36,7 +46,7 @@
             <manifest>
               <addClasspath>true</addClasspath>
               <classpathPrefix>lib/</classpathPrefix>
-              <mainClass>tn.essths.rh.notificationservice.NotificationMain</mainClass>
+              <mainClass>tn.essths.rh.accesmaterielservice.AccesMaterielMain</mainClass>
             </manifest>
           </archive>
         </configuration>

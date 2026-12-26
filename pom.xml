@@ -10,7 +10,7 @@
   <packaging>pom</packaging>
   <name>RH SOA - Recrutement et integration</name>
 
-  <!-- One module per service. Person A's live under src/, Person B's at the repository root.
+  <!-- One module per service. Backend services live under src/, the web portal stays in frontend-jsp/.
        Each person edits only their own block, so the two never touch the same lines. -->
   <modules>
     <!-- Person A -->
@@ -18,9 +18,9 @@
     <module>src/entretien-service</module>
 
     <!-- Person B -->
-    <module>acces-materiel-service</module>
-    <module>notification-service</module>
-    <module>onboarding-orchestrator</module>
+    <module>src/acces-materiel-service</module>
+    <module>src/notification-service</module>
+    <module>src/onboarding-orchestrator</module>
     <module>frontend-jsp</module>
   </modules>
 

@@ -51,8 +51,8 @@ Lancer chaque commande dans un terminal séparé, depuis la racine du dépôt. A
 ```bash
 java -jar src/candidature-service/target/candidature-service.jar
 java -jar src/entretien-service/target/entretien-service.jar
-java -jar acces-materiel-service/target/acces-materiel-service.jar
-java -jar onboarding-orchestrator/target/onboarding-orchestrator.jar
+java -jar src/acces-materiel-service/target/acces-materiel-service.jar
+java -jar src/onboarding-orchestrator/target/onboarding-orchestrator.jar
 ```
 
 Ou lancer tout en une commande (build si nécessaire, services + portail Tomcat) :
