@@ -141,8 +141,7 @@ Les endpoints REST retournent du JSON et utilisent notamment 200, 201, 204, 400,
 
 | Rôle | Périmètre |
 |---|---|
-| Personne A | `candidature-service`, `entretien-service`, leurs bases H2, API REST et tests |
-| Personne B | `acces-materiel-service` SOAP, `onboarding-orchestrator`, `notification-service`, contrat WSDL/XSD et tests de saga |
+| Rayen Bouzaien| `candidature-service`, `entretien-service`, leurs bases H2, API REST et tests |
+| Mohamed Arsalen Kharrat | `acces-materiel-service` SOAP, `onboarding-orchestrator`, `notification-service`, contrat WSDL/XSD et tests de saga |
 | Intégration / équipe | Maven reactor, CI, Postman, frontend JSP, diagrammes, README et rapport final |
 
-**Avant la remise :** remplacer Personne A/B par les noms des membres et décrire la contribution effective de chacun.
