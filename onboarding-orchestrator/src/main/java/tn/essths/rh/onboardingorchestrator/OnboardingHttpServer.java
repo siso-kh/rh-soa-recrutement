@@ -55,8 +55,19 @@ public final class OnboardingHttpServer {
             send(exchange, 405, Map.of("error", "Method Not Allowed", "allowed", "POST"));
             return;
         }
+        JsonNode body;
         try {
-            JsonNode body = json.readTree(exchange.getRequestBody());
+            body = json.readTree(exchange.getRequestBody());
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+            send(exchange, 400, Map.of("code", "JSON_INVALIDE",
+                "message", "JSON invalide : " + ex.getOriginalMessage()));
+            return;
+        } catch (java.io.IOException ex) {
+            send(exchange, 400, Map.of("code", "JSON_INVALIDE",
+                "message", "Corps de requête illisible"));
+            return;
+        }
+        try {
             String candidatureId = required(body, "candidatureId");
             String emailPro = required(body, "emailPro");
             String role = required(body, "role");
