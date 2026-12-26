@@ -46,8 +46,8 @@ command -v mvn  >/dev/null || { echo "mvn not found"; exit 1; }
 # --- build if jars are missing ---
 if [ ! -f src/candidature-service/target/candidature-service.jar ] || \
    [ ! -f src/entretien-service/target/entretien-service.jar ] || \
-   [ ! -f acces-materiel-service/target/acces-materiel-service.jar ] || \
-   [ ! -f onboarding-orchestrator/target/onboarding-orchestrator.jar ] || \
+   [ ! -f src/acces-materiel-service/target/acces-materiel-service.jar ] || \
+   [ ! -f src/onboarding-orchestrator/target/onboarding-orchestrator.jar ] || \
    [ ! -f frontend-jsp/target/rh-portal.war ]; then
   echo "Building project (mvn clean verify)..."
   mvn --batch-mode clean verify
@@ -89,7 +89,7 @@ DEBUG_ENDPOINTS="${DEBUG_ENDPOINTS:-false}" CANDIDATURE_SERVICE_URL="${CAND_URL}
 PIDS+=($!)
 
 echo "Starting acces-materiel-service (SOAP) on ${P_SOAP}..."
-java -DPORT="${P_SOAP}" -jar acces-materiel-service/target/acces-materiel-service.jar >/tmp/rh-soap.log 2>&1 &
+java -DPORT="${P_SOAP}" -jar src/acces-materiel-service/target/acces-materiel-service.jar >/tmp/rh-soap.log 2>&1 &
 PIDS+=($!)
 
 # wait for SOAP WSDL before starting the orchestrator (it parses the WSDL at startup)
@@ -100,7 +100,7 @@ done
 
 echo "Starting onboarding-orchestrator on ${P_ORCH}..."
 CANDIDATURE_SERVICE_URL="${CAND_URL}" ENTRETIEN_SERVICE_URL="${ENTR_URL}" ACCES_MATERIEL_WSDL="${SOAP_URL}?wsdl" \
-  java -DPORT="${P_ORCH}" -jar onboarding-orchestrator/target/onboarding-orchestrator.jar >/tmp/rh-onboarding.log 2>&1 &
+  java -DPORT="${P_ORCH}" -jar src/onboarding-orchestrator/target/onboarding-orchestrator.jar >/tmp/rh-onboarding.log 2>&1 &
 PIDS+=($!)
 
 echo "Waiting for backends to be ready..."
